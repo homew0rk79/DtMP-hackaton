@@ -341,8 +341,11 @@ def train(a):
                 with torch.no_grad():
                     for pe, pm in zip(ema.parameters(), model.parameters()):
                         pe.lerp_(pm, 1 - a.ema)
+        stop = a.stop_at and ep + 1 >= a.stop_at
         if a.full:
             print(f'epoca {ep + 1:02d} · loss {loss.item():.3f} · {time.time() - t0:.0f}s')
+            if stop:
+                break
             continue
         pv = predict(evm, Dtr[val_idx], Str[val_idx], base_tr[val_idx], r_mu, r_sd, dev)
         sc_val, pvar = score(pv, Ytr[val_idx], clim_rmse)
@@ -351,6 +354,8 @@ def train(a):
             best_state = {k: v.detach().clone() for k, v in evm.state_dict().items()}
             np.save(out_dir / 'val_pred.npy', pv.astype(np.float32))
         print(f'epoca {ep + 1:02d} · loss {loss.item():.3f} · val {sc_val:.4f} · {pvar} · {time.time() - t0:.0f}s')
+        if stop:
+            break
 
     if best_state is not None:
         evm.load_state_dict(best_state)
@@ -368,7 +373,7 @@ def train(a):
         write_submission(P, tte, out_dir / 'submission.csv')
     if not a.quick:
         log_result({'name': a.name, 'model': a.model, 'target': a.target, 'aux_dem': a.aux_dem,
-                    'doy': a.doy, 'width': a.width, 'epochs': a.epochs, 'lr': a.lr, 'wd': a.wd,
+                    'doy': a.doy, 'width': a.width, 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
                     'bs': a.bs, 'ema': a.ema, 'loss_w': a.loss_w, 'seed': a.seed, 'full': a.full,
                     'best_epoch': best_ep, 'val_score': metrics['val_score'],
                     **{f'rmse_{v}': per_var.get(v) for v in VARS}, 'params': n_params,
@@ -421,6 +426,8 @@ if __name__ == '__main__':
                    help='agrega el dia del ano. OJO: el test (jul-ago) cae fuera del rango de train (feb-jun)')
     p.add_argument('--width', type=int, default=48)
     p.add_argument('--epochs', type=int, default=40)
+    p.add_argument('--stop-at', type=int, default=0,
+                   help='corta en esa epoca sin cambiar el plan de LR de --epochs (para --full)')
     p.add_argument('--bs', type=int, default=32)
     p.add_argument('--lr', type=float, default=2e-3)
     p.add_argument('--wd', type=float, default=1e-4)
