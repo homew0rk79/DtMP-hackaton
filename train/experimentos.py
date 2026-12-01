@@ -11,6 +11,7 @@ Uso, desde la raiz del repo:
   python train/experimentos.py --name final     --model unet --full --epochs 40 --submit
   python train/experimentos.py --ensemble unet_base unet_ae convlstm
   python train/experimentos.py --name humo --model unet --quick       # prueba rapida en CPU
+  python train/experimentos.py --name ema --target gfs --ema 0.998 --seeds 3   # 3 semillas + su ensemble
 
 Cada corrida deja en runs/<name>/:
   model.pt (solo state_dict), stats.npz (normalizacion, contrato con el producto),
@@ -18,10 +19,14 @@ Cada corrida deja en runs/<name>/:
 Ademas agrega una fila a runs/results.csv para comparar experimentos.
 """
 import argparse
+import copy
 import csv
 import json
+import os
 import time
 from pathlib import Path
+
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')   # requerido para cuBLAS determinista
 
 import numpy as np
 import pandas as pd
@@ -224,9 +229,23 @@ def write_submission(P, tte, path):
     print('Submission:', path, sub.shape)
 
 
+def set_seed(seed, deterministic):
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    if deterministic:
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
+        torch.use_deterministic_algorithms(True, warn_only=True)
+
+
 def log_result(row):
     RUNS.mkdir(exist_ok=True)
     f = RUNS / 'results.csv'
+    if f.exists():                             # si cambiaron las columnas, archiva el csv viejo
+        with open(f) as fh:
+            header = fh.readline().strip().split(',')
+        if header != list(row):
+            f.rename(RUNS / f'results_old_{int(time.time())}.csv')
     new = not f.exists()
     with open(f, 'a', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=list(row))
@@ -238,7 +257,7 @@ def log_result(row):
 # ----------------------------------------------------------------------------- entrenamiento
 
 def train(a):
-    torch.manual_seed(a.seed)
+    set_seed(a.seed, not a.no_det)
     rng = np.random.default_rng(a.seed)
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
     out_dir = RUNS / a.name
@@ -274,6 +293,19 @@ def train(a):
     r_sd = R.std((0, 1, 2)).astype(np.float32)
     del R
 
+    # Peso de cada variable en la perdida. 'metric': la metrica divide el RMSE entre el de la
+    # climatologia, asi que el error en unidades fisicas se escala por clim_rmse (calculado
+    # SOLO con las horas de entrenamiento, para no filtrar la validacion).
+    if a.loss_w == 'metric':
+        clim_f = climatology(Ytr[fit], ttr[fit])
+        crm = np.sqrt(((clim_f[hour(ttr[fit])] - Ytr[fit]) ** 2).mean(axis=(0, 1, 2)))
+        lw = (r_sd / crm) ** 2
+        lw = lw / lw.mean()
+    else:
+        lw = np.ones(4)
+    print('pesos de la perdida (RH, T, U, V):', np.round(lw, 3))
+    LW = torch.tensor(lw, dtype=torch.float32, device=dev)
+
     static = static_maps(st)
     model = Downscaler(a.model, static, Str.shape[1], a.width, a.aux_dem).to(dev)
     n_params = sum(p.numel() for p in model.parameters())
@@ -283,6 +315,9 @@ def train(a):
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd)
     steps = a.epochs * int(np.ceil(len(fit_idx) / a.bs))
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps)
+    # EMA: copia del modelo con el promedio movil de los pesos; es la que se evalua y se guarda
+    ema = copy.deepcopy(model).eval() if a.ema > 0 else None
+    evm = ema if ema is not None else model
 
     best, best_ep, best_state, per_var = -9e9, -1, None, {}
     for ep in range(a.epochs):
@@ -295,29 +330,33 @@ def train(a):
             sc = torch.from_numpy(Str[b]).to(dev)
             y = torch.from_numpy((Ytr[b] - base_tr[b] - r_mu) / r_sd).float().to(dev)
             out, aux = model(x, sc)
-            loss = F.mse_loss(out, y)
+            loss = (((out - y) ** 2).mean((0, 1, 2)) * LW).mean()
             if aux is not None:
                 loss = loss + a.aux_w * F.mse_loss(aux, dem_t.expand_as(aux))
             opt.zero_grad()
             loss.backward()
             opt.step()
             sched.step()
+            if ema is not None:
+                with torch.no_grad():
+                    for pe, pm in zip(ema.parameters(), model.parameters()):
+                        pe.lerp_(pm, 1 - a.ema)
         if a.full:
             print(f'epoca {ep + 1:02d} · loss {loss.item():.3f} · {time.time() - t0:.0f}s')
             continue
-        pv = predict(model, Dtr[val_idx], Str[val_idx], base_tr[val_idx], r_mu, r_sd, dev)
+        pv = predict(evm, Dtr[val_idx], Str[val_idx], base_tr[val_idx], r_mu, r_sd, dev)
         sc_val, pvar = score(pv, Ytr[val_idx], clim_rmse)
         if sc_val > best:
             best, best_ep, per_var = sc_val, ep + 1, pvar
-            best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
+            best_state = {k: v.detach().clone() for k, v in evm.state_dict().items()}
             np.save(out_dir / 'val_pred.npy', pv.astype(np.float32))
         print(f'epoca {ep + 1:02d} · loss {loss.item():.3f} · val {sc_val:.4f} · {pvar} · {time.time() - t0:.0f}s')
 
     if best_state is not None:
-        model.load_state_dict(best_state)
-    P = predict(model, Dte, Ste, base_te, r_mu, r_sd, dev)
+        evm.load_state_dict(best_state)
+    P = predict(evm, Dte, Ste, base_te, r_mu, r_sd, dev)
 
-    torch.save(model.state_dict(), out_dir / 'model.pt')
+    torch.save(evm.state_dict(), out_dir / 'model.pt')
     np.savez(out_dir / 'stats.npz', mu_x=mu_x, sd_x=sd_x, r_mu=r_mu, r_sd=r_sd,
              clim=clim_fit if clim_fit is not None else np.zeros(0), static=static)
     np.save(out_dir / 'test_pred.npy', P.astype(np.float32))
@@ -329,11 +368,29 @@ def train(a):
         write_submission(P, tte, out_dir / 'submission.csv')
     if not a.quick:
         log_result({'name': a.name, 'model': a.model, 'target': a.target, 'aux_dem': a.aux_dem,
-                    'doy': a.doy, 'width': a.width, 'epochs': a.epochs, 'lr': a.lr, 'seed': a.seed,
-                    'full': a.full, 'best_epoch': best_ep, 'val_score': metrics['val_score'],
-                    **{f'rmse_{k}': v for k, v in per_var.items()}, 'params': n_params,
+                    'doy': a.doy, 'width': a.width, 'epochs': a.epochs, 'lr': a.lr, 'wd': a.wd,
+                    'bs': a.bs, 'ema': a.ema, 'loss_w': a.loss_w, 'seed': a.seed, 'full': a.full,
+                    'best_epoch': best_ep, 'val_score': metrics['val_score'],
+                    **{f'rmse_{v}': per_var.get(v) for v in VARS}, 'params': n_params,
                     'minutes': metrics['minutes']})
     print('Listo:', out_dir, metrics)
+    return metrics
+
+
+def run_seeds(a):
+    """Corre --seeds semillas seguidas (nombre_s0, nombre_s1, ...) y luego su ensemble."""
+    names, scores = [], []
+    for k in range(a.seeds):
+        b = argparse.Namespace(**vars(a))
+        b.seed = a.seed + k
+        b.name = f'{a.name}_s{b.seed}'
+        m = train(b)
+        names.append(b.name)
+        scores.append(m['val_score'])
+    if not a.full:
+        print(f'\n{a.name}: semillas {scores} · media {np.mean(scores):.4f} ± {np.std(scores):.4f}')
+    if not a.quick:
+        ensemble(names, f'{a.name}_ens')
 
 
 def ensemble(names, out_name):
@@ -368,6 +425,13 @@ if __name__ == '__main__':
     p.add_argument('--lr', type=float, default=2e-3)
     p.add_argument('--wd', type=float, default=1e-4)
     p.add_argument('--seed', type=int, default=0)
+    p.add_argument('--seeds', type=int, default=1,
+                   help='N semillas seguidas desde --seed (nombre_s0, _s1, ...) + su ensemble')
+    p.add_argument('--ema', type=float, default=0.0,
+                   help='decay del promedio movil de pesos (ej. 0.998); 0 = apagado')
+    p.add_argument('--loss-w', choices=['none', 'metric'], default='none',
+                   help="'metric' pesa cada variable como lo hace la metrica (RMSE / RMSE climatologia)")
+    p.add_argument('--no-det', action='store_true', help='desactiva el modo determinista (mas rapido)')
     p.add_argument('--full', action='store_true', help='entrena con train + val (para la submission final)')
     p.add_argument('--submit', action='store_true', help='escribe submission.csv en runs/<name>/')
     p.add_argument('--quick', action='store_true', help='prueba de humo: pocas muestras')
@@ -376,5 +440,7 @@ if __name__ == '__main__':
     a = p.parse_args()
     if a.ensemble:
         ensemble(a.ensemble, a.out or 'ens_' + '+'.join(a.ensemble))
+    elif a.seeds > 1:
+        run_seeds(a)
     else:
         train(a)
