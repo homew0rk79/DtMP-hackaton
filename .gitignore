@@ -18,3 +18,7 @@ venv/
 # Claves y entorno
 .env
 kaggle.json
+
+# Front
+app/frontend/node_modules/
+app/frontend/dist/
