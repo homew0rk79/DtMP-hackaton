@@ -145,6 +145,7 @@ def main():
 
     tmin, hora_min, helada = alerta_heladas(Y, times)
     os.makedirs(APP / "salidas", exist_ok=True)
+    np.savez_compressed(APP / "salidas" / "prediccion.npz", Y=Y, times=times)
     ruta = str(APP / "salidas" / "alerta_heladas.png")
     periodo = f"{a_hora_lima(times[0])} a {a_hora_lima(times[-1])} (hora de Lima)"
     guardar_mapa(tmin, helada, static, f"Alerta de heladas · {periodo}", ruta)

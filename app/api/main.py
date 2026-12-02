@@ -1,0 +1,235 @@
+"""
+API del producto · Hackathon IA PUCP 2026
+
+Lee las predicciones ya calculadas (app/salidas/prediccion.npz) y el relieve
+(data/static.npz) y las entrega como JSON. NO descarga el GFS ni corre el modelo:
+eso lo hace el pipeline (por ahora, app/ejemplo_producto.py).
+
+Si el pipeline vuelve a generar prediccion.npz, la API lo recarga sola en la
+siguiente consulta (compara la fecha de modificación del archivo).
+
+Uso (desde la raíz del repositorio, con el venv activo):
+    pip install fastapi uvicorn numpy
+    uvicorn app.api.main:app --reload
+    abre http://127.0.0.1:8000/docs
+"""
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import numpy as np
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+# ---------------------------------------------------------------------------
+# Rutas (relativas a la raíz del repo, funcione desde donde se lance)
+# ---------------------------------------------------------------------------
+RAIZ = Path(__file__).resolve().parents[2]            # app/api/main.py -> raíz
+STATIC_PATH = RAIZ / "data" / "static.npz"
+PRED_PATH = RAIZ / "app" / "salidas" / "prediccion.npz"
+FRONT_DIST = RAIZ / "app" / "frontend" / "dist"       # React compilado (npm run build)
+
+# Variables: índice en la última dimensión de Y y unidad para mostrar
+VARIABLES = {
+    "RH": {"idx": 0, "unidad": "%", "nombre": "Humedad relativa"},
+    "T": {"idx": 1, "unidad": "°C", "nombre": "Temperatura"},
+    "U": {"idx": 2, "unidad": "m/s", "nombre": "Viento oeste→este"},
+    "V": {"idx": 3, "unidad": "m/s", "nombre": "Viento sur→norte"},
+    "VEL": {"idx": None, "unidad": "m/s", "nombre": "Velocidad del viento"},
+}
+UMBRAL_HELADA_C = 0.0
+
+
+# ---------------------------------------------------------------------------
+# Carga de datos
+# ---------------------------------------------------------------------------
+def a_hora_lima(t_utc: str) -> str:
+    """'2026120208' (UTC) -> '2026-12-02 03:00' (Lima, UTC-5)."""
+    return (datetime.strptime(str(t_utc), "%Y%m%d%H") - timedelta(hours=5)).strftime("%Y-%m-%d %H:00")
+
+
+def cargar_static(app: FastAPI):
+    if not STATIC_PATH.exists():
+        raise RuntimeError(f"No encuentro {STATIC_PATH}. Baja static.npz de Kaggle a data/.")
+    s = np.load(STATIC_PATH)
+    app.state.lats = s["wrf_lats"].astype(float)     # (70,) sur -> norte
+    app.state.lons = s["wrf_lons"].astype(float)     # (35,) oeste -> este
+    app.state.dem = s["dem"].astype(float)           # (70, 35) metros
+
+
+def cargar_prediccion(app: FastAPI):
+    """Carga prediccion.npz si existe. Si no, deja Y = None (la API responde 503)."""
+    app.state.Y = None
+    app.state.times = None
+    app.state.pred_mtime = None
+    if not PRED_PATH.exists():
+        return
+    p = np.load(PRED_PATH)
+    Y = p["Y"].astype(np.float32)
+    if Y.ndim != 4 or Y.shape[1:] != (70, 35, 4):
+        raise RuntimeError(f"prediccion.npz tiene forma {Y.shape}, se esperaba (N, 70, 35, 4)")
+    app.state.Y = Y
+    app.state.times = [str(t) for t in p["times"]]
+    app.state.pred_mtime = PRED_PATH.stat().st_mtime
+
+
+def datos(app: FastAPI):
+    """Devuelve Y y times, recargando el archivo si el pipeline lo actualizó."""
+    if PRED_PATH.exists() and PRED_PATH.stat().st_mtime != app.state.pred_mtime:
+        cargar_prediccion(app)
+    if app.state.Y is None:
+        raise HTTPException(503, "Aún no hay predicciones. Corre primero: python app/ejemplo_producto.py")
+    return app.state.Y, app.state.times
+
+
+# ---------------------------------------------------------------------------
+# Utilidades
+# ---------------------------------------------------------------------------
+def campo_variable(Y: np.ndarray, var: str) -> np.ndarray:
+    """Extrae una variable en unidades para mostrar. Y: (..., 4) -> (...)."""
+    if var == "T":
+        return Y[..., 1] - 273.15
+    if var == "VEL":
+        return np.hypot(Y[..., 2], Y[..., 3])
+    return Y[..., VARIABLES[var]["idx"]]
+
+
+def a_json(a: np.ndarray, dec: int = 2):
+    """np.ndarray -> listas de Python. NaN/inf -> None (JSON no los acepta)."""
+    a = np.round(a.astype(float), dec)
+    return np.where(np.isfinite(a), a, None).tolist()
+
+
+def pixel_mas_cercano(app: FastAPI, lat: float, lon: float):
+    lats, lons = app.state.lats, app.state.lons
+    margen = 0.05
+    if not (lats.min() - margen <= lat <= lats.max() + margen and lons.min() - margen <= lon <= lons.max() + margen):
+        raise HTTPException(404, f"({lat}, {lon}) está fuera del dominio del modelo")
+    return int(np.abs(lats - lat).argmin()), int(np.abs(lons - lon).argmin())
+
+
+def validar_var(var: str) -> str:
+    var = var.upper()
+    if var not in VARIABLES:
+        raise HTTPException(404, f"Variable '{var}' no existe. Usa una de: {list(VARIABLES)}")
+    return var
+
+
+# ---------------------------------------------------------------------------
+# App
+# ---------------------------------------------------------------------------
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    cargar_static(app)        # obligatorio: sin la grilla no hay nada que mostrar
+    cargar_prediccion(app)    # opcional al arrancar: puede generarse después
+    yield
+
+
+app = FastAPI(title="Hackathon IA PUCP · API de pronóstico a 3 km", version="0.1.0", lifespan=lifespan)
+
+# Solo para desarrollo, si el frontend corre en otro puerto sin el proxy de Vite
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/estado")
+def estado():
+    """¿Hay predicciones? ¿De cuándo son?"""
+    hay = PRED_PATH.exists()
+    if hay:
+        datos(app)
+    return {
+        "hay_prediccion": hay,
+        "actualizado": (datetime.fromtimestamp(app.state.pred_mtime).strftime("%Y-%m-%d %H:%M")
+                        if app.state.pred_mtime else None),
+        "n_horas": len(app.state.times) if app.state.times else 0,
+        "desde_lima": a_hora_lima(app.state.times[0]) if app.state.times else None,
+        "hasta_lima": a_hora_lima(app.state.times[-1]) if app.state.times else None,
+    }
+
+
+@app.get("/api/meta")
+def meta():
+    """Todo lo que el frontend necesita una sola vez: ejes, horas, variables, relieve."""
+    _, times = datos(app)
+    return {
+        "lats": a_json(app.state.lats, 4),              # 70 valores, sur -> norte
+        "lons": a_json(app.state.lons, 4),              # 35 valores, oeste -> este
+        "horas_utc": times,
+        "horas_lima": [a_hora_lima(t) for t in times],
+        "variables": {k: {"unidad": v["unidad"], "nombre": v["nombre"]} for k, v in VARIABLES.items()},
+        "dem": a_json(app.state.dem, 0),                # (70, 35) metros
+    }
+
+
+@app.get("/api/campo")
+def campo(
+    var: str = Query("T", description="RH, T, U, V o VEL"),
+    hora: int = Query(0, ge=0, description="Índice de la hora (0 = primera)"),
+):
+    """Mapa 70x35 de una variable a una hora. Fila 0 = sur."""
+    Y, times = datos(app)
+    var = validar_var(var)
+    if hora >= len(times):
+        raise HTTPException(404, f"hora debe estar entre 0 y {len(times) - 1}")
+    z = campo_variable(Y[hora], var)
+    return {
+        "var": var,
+        "unidad": VARIABLES[var]["unidad"],
+        "hora_utc": times[hora],
+        "hora_lima": a_hora_lima(times[hora]),
+        "min": round(float(np.nanmin(z)), 2),
+        "max": round(float(np.nanmax(z)), 2),
+        "z": a_json(z),
+    }
+
+
+@app.get("/api/serie")
+def serie(lat: float = Query(..., description="Latitud, p. ej. -9.28"),
+          lon: float = Query(..., description="Longitud, p. ej. -77.65")):
+    """Serie de tiempo de todas las variables en el píxel de 3 km más cercano."""
+    Y, times = datos(app)
+    i, j = pixel_mas_cercano(app, lat, lon)
+    punto = Y[:, i, j, :]                                 # (N, 4)
+    return {
+        "pixel": {"fila": i, "col": j,
+                  "lat": round(float(app.state.lats[i]), 4), "lon": round(float(app.state.lons[j]), 4),
+                  "altitud_m": round(float(app.state.dem[i, j]))},
+        "horas_lima": [a_hora_lima(t) for t in times],
+        "series": {v: a_json(campo_variable(punto, v)) for v in VARIABLES},
+    }
+
+
+@app.get("/api/heladas")
+def heladas(umbral_c: float = UMBRAL_HELADA_C):
+    """Mínima del periodo por píxel, máscara de helada y resumen (como ejemplo_producto.py)."""
+    Y, times = datos(app)
+    T_c = Y[..., 1] - 273.15                              # (N, 70, 35)
+    tmin = T_c.min(axis=0)
+    helada = tmin < umbral_c
+    i, j = np.unravel_index(tmin.argmin(), tmin.shape)
+    return {
+        "umbral_c": umbral_c,
+        "periodo_lima": [a_hora_lima(times[0]), a_hora_lima(times[-1])],
+        "porcentaje_area": round(100 * float(helada.mean()), 1),
+        "punto_mas_frio": {
+            "lat": round(float(app.state.lats[i]), 4), "lon": round(float(app.state.lons[j]), 4),
+            "altitud_m": round(float(app.state.dem[i, j])), "tmin_c": round(float(tmin[i, j]), 1),
+            "hora_lima": a_hora_lima(times[int(T_c[:, i, j].argmin())]),
+        },
+        "tmin": a_json(tmin),
+        "helada": helada.astype(int).tolist(),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Frontend compilado (React: npm run build -> app/frontend/dist). Va AL FINAL,
+# para que las rutas /api/... tengan prioridad.
+# ---------------------------------------------------------------------------
+if FRONT_DIST.exists():
+    app.mount("/", StaticFiles(directory=FRONT_DIST, html=True), name="frontend")
