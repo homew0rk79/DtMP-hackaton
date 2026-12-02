@@ -10,6 +10,7 @@ const VARIABLES: { key: VarKey; nombre: string; unidad: string }[] = [
   { key: "V", nombre: "Viento V", unidad: "" },
 ];
 
+// Agregar ?demo a la URL para ver un mapa falso sin necesidad de correr la API
 const DEMO = new URLSearchParams(location.search).has("demo");
 
 // Mapa falso de 70 x 35: frío en una franja diagonal ("cordillera")

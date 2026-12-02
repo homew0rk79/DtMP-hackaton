@@ -22,15 +22,11 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-# ---------------------------------------------------------------------------
-# Rutas (relativas a la raíz del repo, funcione desde donde se lance)
-# ---------------------------------------------------------------------------
 RAIZ = Path(__file__).resolve().parents[2]            # app/api/main.py -> raíz
 STATIC_PATH = RAIZ / "data" / "static.npz"
 PRED_PATH = RAIZ / "app" / "salidas" / "prediccion.npz"
 FRONT_DIST = RAIZ / "app" / "frontend" / "dist"       # React compilado (npm run build)
 
-# Variables: índice en la última dimensión de Y y unidad para mostrar
 VARIABLES = {
     "RH": {"idx": 0, "unidad": "%", "nombre": "Humedad relativa"},
     "T": {"idx": 1, "unidad": "°C", "nombre": "Temperatura"},
@@ -121,14 +117,13 @@ def validar_var(var: str) -> str:
 # ---------------------------------------------------------------------------
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    cargar_static(app)        # obligatorio: sin la grilla no hay nada que mostrar
-    cargar_prediccion(app)    # opcional al arrancar: puede generarse después
+    cargar_static(app)        
+    cargar_prediccion(app)    
     yield
 
 
 app = FastAPI(title="Hackathon IA PUCP · API de pronóstico a 3 km", version="0.1.0", lifespan=lifespan)
 
-# Solo para desarrollo, si el frontend corre en otro puerto sin el proxy de Vite
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -226,10 +221,5 @@ def heladas(umbral_c: float = UMBRAL_HELADA_C):
         "helada": helada.astype(int).tolist(),
     }
 
-
-# ---------------------------------------------------------------------------
-# Frontend compilado (React: npm run build -> app/frontend/dist). Va AL FINAL,
-# para que las rutas /api/... tengan prioridad.
-# ---------------------------------------------------------------------------
 if FRONT_DIST.exists():
     app.mount("/", StaticFiles(directory=FRONT_DIST, html=True), name="frontend")
