@@ -1,12 +1,12 @@
-# SDD · Investigación de usuario y evidencia (Rol D) — Debí Tirar Más Prompts
+# SDD - Investigación de usuario y evidencia (Rol D) - Debí Tirar Más Prompts
 
-Versión: 1.1 (reejecutable; ver §0) · Fecha: 5 dic 2026 (historial: 0.1 el 4 dic) · Dueño: Jorge Chamorro (Rol D)
-Zona de trabajo: `D:\hack-ai\DtMP-hackaton\product` · Papers: `product\paper`
+Versión: 1.1 (reejecutable; ver sección 0) - Fecha: 5 dic 2026 (historial: 0.1 el 4 dic) - Dueño: Jorge Chamorro (Rol D)
+Zona de trabajo: `D:\hack-ai\DtMP-hackaton\product` - Papers: `product\paper`
 **Regla absoluta: nunca se hace commit ni push.** Los archivos nuevos son `.md`; excepciones: los PDF descargados (en `product\paper`) y `analisis_datos_carah.py` con su `.json` de resultados.
 
 ---
 
-## 0. Procedimiento de reejecución (v1.1 · 5 dic 2026) — leer esto primero
+## 0. Procedimiento de reejecución (v1.1 - 5 dic 2026) - leer esto primero
 
 Esta sección manda sobre las secciones 1–13 (histórico del diseño) cuando se contradicen. Con ella se puede rehacer todo el trabajo del Rol D sin más contexto.
 
@@ -24,8 +24,8 @@ Esta sección manda sobre las secciones 1–13 (histórico del diseño) cuando s
 | D3 | Mostrar nivel estricto (HR > 90 %) y nivel con margen | Chen y Luo 2025 p. 7 (error de HR); margen a calibrar con el error del modelo |
 | D4 | Rancha en lugar de heladas (la helada es el ejemplo del repo) | Gilles 2023 p. 285 (los pronósticos de eventos severos son menos accionables con el cultivo sembrado); originalidad |
 | D5 | No se promete ahorro de fungicida, dosis ni diagnóstico | ninguna fuente verificada lo mide en los Andes peruanos |
-| D6 | Fuentes finales (13, todas en Scopus o IEEE Xplore, 2022–2026): Wu 2023, Chen y Luo 2025, Gilles 2023, Meno 2023, Yuan 2026, Touati 2026, Biri 2026; del lugar de origen: Hänchen 2025 y Klein 2023 (Río Santa), Perez 2022 y Pérez Barrera 2024 (Perú); de apoyo metodológico: Khadka 2022, Hazra 2023 (IEEE), Nitha 2025. Retirada: Diallo 2026 (en `_to_delete/`) | `paper/INDICE.md`, `paper/fichas/` |
-| D8 | La tesis Carhuancho Rodriguez (2026) se cita solo para tres afirmaciones con página (matriz T1–T3), coherentes con los datos; es tesis de pregrado, no evidencia indexada | `08-coherencia-metodologica.md` §4 |
+| D6 | Fuentes finales (14, revistas o actas indexadas en Scopus o IEEE Xplore, 2022–2026; Perez 2022 comprobada a nivel de revista): Wu 2023, Chen y Luo 2025, Gilles 2023, Meno 2023, Yuan 2026, Touati 2026, Biri 2026; del lugar de origen: Hänchen 2025 y Klein 2023 (Río Santa), Perez 2022 y Pérez Barrera 2024 (Perú); de apoyo metodológico: Khadka 2022, Hazra 2023 (IEEE), Nitha 2025. Retirada: Diallo 2026 (en `_to_delete/`) | `paper/INDICE.md`, `paper/fichas/` |
+| D8 | La tesis Carhuancho Rodriguez (2026) se cita solo para tres afirmaciones con página (matriz T1–T3), coherentes con los datos; es tesis de pregrado, no evidencia indexada | `08-coherencia-metodologica.md` sección 4 |
 | D9 | No se afirma ni sugiere ninguna relación entre el conjunto de datos de la competencia y la tesis (decisión de Jorge, 5 dic) | Instrucción de Jorge |
 | D7 | La cifra de impacto del demo es el contraste WRF vs GFS interpolado con CARAH (análisis propio) | `07-analisis-datos-competencia.md` |
 
@@ -36,7 +36,7 @@ Esta sección manda sobre las secciones 1–13 (histórico del diseño) cuando s
 
 ### 0.4 Pasos (orden)
 1. **Datos:** `python analisis_datos_carah.py ..\..\Data 1 > 07-resultados-analisis-datos.json` (segundos). Revisar que formas y rangos coincidan con Kaggle Data.
-2. **Fuentes:** (13 PDF hoy) leer cada PDF con `pdftotext`, anotar hallazgo y página de la revista en `paper/fichas/<Autor>-<año>.md`; actualizar `paper/INDICE.md` y `06-matriz-afirmaciones.md` (afirmación → ficha → página).
+2. **Fuentes:** (14 PDF hoy) leer cada PDF con `pdftotext`, anotar hallazgo y página de la revista en `paper/fichas/<Autor>-<año>.md`; actualizar `paper/INDICE.md` y `06-matriz-afirmaciones.md` (afirmación -> ficha -> página).
 3. **Árbol y diseño:** `02-arbol-problema-usuario.md` (usuario, decisión, coherencia con datos, causas, efectos, riesgos, referencias APA 7).
 4. **Borradores:** `03` (reporte), `04` (README), `05` (guion con tiempos, ≤ 5:00).
 5. **Auditoría:** para cada cita de 03 y 05, buscar la frase en el PDF y confirmar página; quitar lo no respaldado. Registrar en el SDD (secciones 17–20 son el modelo).
@@ -49,7 +49,7 @@ Esta sección manda sobre las secciones 1–13 (histórico del diseño) cuando s
 | Afirmaciones con fuente, página y coherencia con los datos | Cumplido (`06`, `07`, sección 18) |
 | Preguntas 2, 3, 4 y 6 del reporte redactadas; 5 redactada; 1 como estructura | Cumplido; cifras del modelo = [COMPLETAR] (equipo) |
 | README y guion del video (≤ 5 min, 4:45 con cierre) | Borrador listo; [COMPLETAR] de integrantes, link, instalación |
-| Cadena metodológica decisión → evaluación con fuente por eslabón | Cumplido (`08`) |
+| Cadena metodológica decisión -> evaluación con fuente por eslabón | Cumplido (`08`) |
 | Recomendaciones para los demás roles | Cumplido (`09`; alcance de roles sin cambios, confirmado por Jorge) |
 | Sin commit ni push; PDF fuera del índice de git | Cumplido |
 | Fuentes sin aportar retiradas | Cumplido (D6) |
@@ -63,9 +63,9 @@ Esta sección manda sobre las secciones 1–13 (histórico del diseño) cuando s
 
 ### 0.7 Pendientes que no dependen del Rol D
 Quedan marcados [COMPLETAR] y los entrega cada dueño; no se inventan:
-- Rol A: arquitectura, tamaño de pesos, score del leaderboard y de validación local, tiempo de inferencia y error de HR del modelo (03 §1 y §Limitaciones; 05 demo). Con las predicciones de validación se corre `analisis_datos_carah.py` y se llena la cifra de impacto.
+- Rol A: arquitectura, tamaño de pesos, score del leaderboard y de validación local, tiempo de inferencia y error de HR del modelo (03 sección 1 y sección Limitaciones; 05 demo). Con las predicciones de validación se corre `analisis_datos_carah.py` y se llena la cifra de impacto.
 - Rol B: instalación, semillas, ubicación de `static.npz`, notebook de envío (04).
-- Rol C: interfaz y herramientas alrededor del modelo (03 §5), ejecución de la app (04).
+- Rol C: interfaz y herramientas alrededor del modelo (03 sección 5), ejecución de la app (04).
 - Equipo: nombres de integrantes, link del video (Jorge lo graba el 7 dic) y envío del formulario el 8 dic por la mañana.
 
 ---
@@ -85,7 +85,7 @@ Puntos de la rúbrica que cubre: valor para el usuario (20), originalidad (10) y
 
 ## 2. Contexto verificado (de la carpeta `D:\hack-ai`)
 
-- Reto: GFS 17×13 (~27 km) → mapas 70×35 (3 km) de RH, T, U, V para la Cordillera Blanca. El modelo **no entrega precipitación**.
+- Reto: GFS 17×13 (~27 km) -> mapas 70×35 (3 km) de RH, T, U, V para la Cordillera Blanca. El modelo **no entrega precipitación**.
 - La demo y la final son en diciembre (final: sáb 12 dic), época de lluvias; las heladas se concentran de abril a septiembre.
 - Equipo: A Álvaro (modelo), B Giovanni (puente), C Santiago (producto), D Jorge (usuario y narrativa).
 - Hallazgos previos (primera pasada, `equipo/borradores-D/01-usuarios-candidatos.md`): el candidato con mejor encaje es el productor de papa y el riesgo de rancha (T 15–21 °C y RH > 90 %, según INIA); riesgo de originalidad porque SENAMHI ya publica alertas de rancha.
@@ -174,15 +174,15 @@ La revisión es de **usuarios y decisiones**, no de arquitecturas de modelo; tod
 
 ```
 product/
-├── 00-SDD-investigacion-rol-D.md      (este archivo)
-├── 01-evidencia-usuario.md            (síntesis por RQ)
-├── 02-borrador-reporte-producto.md
-├── 03-borrador-readme.md
-├── 04-guion-video.md
-└── paper/
-    ├── INDICE.md
-    ├── fichas/<autor-año>.md
-    └── *.pdf  (solo aprobados en H3)
+|-- 00-SDD-investigacion-rol-D.md      (este archivo)
+|-- 01-evidencia-usuario.md            (síntesis por RQ)
+|-- 02-borrador-reporte-producto.md
+|-- 03-borrador-readme.md
+|-- 04-guion-video.md
+`-- paper/
+    |-- INDICE.md
+    |-- fichas/<autor-año>.md
+    `-- *.pdf  (solo aprobados en H3)
 ```
 
 Cada ficha incluye: referencia APA 7, DOI, base donde se halló, hallazgo clave con página, RQ a la que responde, utilidad para el reporte/guion y estado de verificación.
@@ -204,7 +204,7 @@ Cada ficha incluye: referencia APA 7, DOI, base donde se halló, hallazgo clave 
 | La descarga llega a la carpeta de descargas del navegador y no a `product\paper` | Confirmar navegador y carpeta (D3); plan B: solo fichas con DOI |
 | Paywall: Scopus es un índice; el PDF depende del acceso institucional | Descargar solo lo accesible con la sesión PUCP; el resto, ficha sin PDF |
 | IEEE tiene poca agronomía | Scopus como base principal; IEEE como complemento |
-| `product/` está dentro del repo público; un `git add .` de un compañero subiría PDFs con derechos | Excluir `product/paper/` con `.git/info/exclude` (local, no es commit) — decidir en D5 |
+| `product/` está dentro del repo público; un `git add .` de un compañero subiría PDFs con derechos | Excluir `product/paper/` con `.git/info/exclude` (local, no es commit) - decidir en D5 |
 | Sin entrevistas, el "usuario real" es documental | Declararlo; priorizar estudios de campo con productores |
 
 ## 13. Decisiones abiertas
@@ -218,7 +218,7 @@ Cada ficha incluye: referencia APA 7, DOI, base donde se halló, hallazgo clave 
 | D5 | Excluir `product/paper/` del seguimiento de git de forma local | Sí, con `.git/info/exclude` |
 | D6 | Cuántos papers descargar | 8–12 de alta calidad, no más |
 
-## 14. Registro de decisiones v0.2 (4 dic 2026, 18:00 Lima) — decide el investigador; Jorge no valida paso a paso
+## 14. Registro de decisiones v0.2 (4 dic 2026, 18:00 Lima) - decide el investigador; Jorge no valida paso a paso
 - D1 usuario: productor de papa de la cuenca del Río Santa; decisión: aplicación preventiva/revisión ante horas favorables a rancha en 24–48 h (ver `02-arbol-problema-usuario.md`).
 - D2 ventana de fuentes: 2022–2027, solo Scopus/IEEE; INIA/SENAMHI como contexto marcado [no académico].
 - D3 navegador: integrado de Claude. D4 otras bases: no (Scopus + IEEE suficientes por tiempo). D5 git: no se toca. D6 meta: 5 papers verificados + 3 [A] pendientes de descarga manual.
@@ -227,7 +227,7 @@ Cada ficha incluye: referencia APA 7, DOI, base donde se halló, hallazgo clave 
 - Estado: hechos 01 y 02 y `paper/INDICE.md`. Siguiente: 03 borrador REPORTE (P2, P3, P4, P6), 04 README, 05 guion de video; fichas en `paper/fichas/`.
 
 ## 15. Estado v0.3 (4 dic 2026, 19:00 Lima)
-- Descargas completas: 8 PDF leídos (ver `paper/INDICE.md`). Veredicto de coherencia en `02-arbol-problema-usuario.md` §8.
+- Descargas completas: 8 PDF leídos (ver `paper/INDICE.md`). Veredicto de coherencia en `02-arbol-problema-usuario.md` sección 8.
 - Entregables de Rol D listos como borrador: `03-borrador-REPORTE_PRODUCTO.md` (preguntas 2, 3, 4, 6), `04-borrador-README.md`, `05-borrador-guion-video.md`.
 - Pendiente: cifras [COMPLETAR] de Rol A/B/C (error de HR del modelo, tiempo de inferencia, instalación); fichas individuales (no esenciales, cubiertas por INDICE); formulario de entregables (mar 8 dic, mañana).
 - Riesgo abierto: PDF con derechos de autor en `product/paper/` no deben ir al repo público.
@@ -253,24 +253,24 @@ Cada ficha incluye: referencia APA 7, DOI, base donde se halló, hallazgo clave 
 - Siguen como [S] (no académicos): ubicación Río Santa/Cordillera Blanca, ventana fenológica en diciembre.
 
 ## 19. Datos de la competencia leídos en Kaggle (5 dic 2026, 10:10)
-- Fuente: Kaggle, pestañas Overview y Data. Dominio WRF: Cordillera Blanca, Áncash (lat −10,26 a −8,40; lon −78,03 a −77,10); objetivo = WRF v4.5 de AIRE-ANDINO; entrenamiento 18 feb–30 jun 2024; prueba 2 jul–4 ago 2024; T 272–296 K, HR 17–100 %.
+- Fuente: Kaggle, pestañas Overview y Data. Dominio WRF: Cordillera Blanca, Áncash (lat -10,26 a -8,40; lon -78,03 a -77,10); objetivo = WRF v4.5 de AIRE-ANDINO; entrenamiento 18 feb–30 jun 2024; prueba 2 jul–4 ago 2024; T 272–296 K, HR 17–100 %.
 - Efectos en el diseño: la zona de usuario pasa de [S] a [V] (Cordillera Blanca); solo 'cuenca del Río Santa' queda [S]. Nuevas limitaciones: el modelo imita a WRF y no ve sep–ene (el demo de diciembre extrapola); la regla CARAH casi no usa el límite de 27 °C.
 - El video abre con el contraste de 20 °C valle–nevado de Kaggle Overview.
 
 ## 20. Datos locales en `D:\hack-ai\Data` y prueba de coherencia (5 dic 2026, 10:40)
 - Se abrieron `train.npz`, `test.npz` y `static.npz`; las formas y rangos coinciden con Kaggle Data (2935×17×13×4; 2935×70×35×4; DEM 115–5782 m).
-- Nuevo entregable `07-analisis-datos-competencia.md` + `analisis_datos_carah.py` + `07-resultados-analisis-datos.json`: aplica la Tabla 2 de Wu (2023, p. 1477) al WRF y al GFS interpolado. Resultado: ≈ 16 veces menos inicios de infección leve en el GFS bajo 3 500 m; riesgo CARAH casi nulo sobre 4 000 m por frío; episodios raros.
+- Nuevo entregable `07-analisis-datos-competencia.md` + `analisis_datos_carah.py` + `07-resultados-analisis-datos.json`: aplica la Tabla 2 de Wu (2023, p. 1477) al WRF y al GFS interpolado. Resultado: aprox. 16 veces menos inicios de infección leve en el GFS bajo 3 500 m; riesgo CARAH casi nulo sobre 4 000 m por frío; episodios raros.
 - Criterio de coherencia (SDD): cada afirmación sobre los datos se respalda con el cálculo reproducible o con Kaggle; las afirmaciones sobre la enfermedad, con los PDF de `paper/`.
 - Límites: el WRF no es observación; periodo feb–jun; el análisis no valida el modelo del equipo. Tarea para Rol A/B: repetir el cálculo con las predicciones del modelo en la validación (últimas dos semanas de junio).
 
-## 21. Cierre de pendientes del SDD §0.5 (5 dic 2026, 10:05)
+## 21. Cierre de pendientes del SDD sección 0.5 (5 dic 2026, 10:05)
 - Guion del video: 267 palabras habladas (~2 min) más demo en vivo; cabe en ≤ 5:00 (tabla hasta 4:45).
 - Matriz `06`: añadidas Tabla 2 de Wu (p. 1477) y cinco afirmaciones respaldadas por datos de la competencia (D1–D5).
 - Gilles: página de la revista = página del PDF + 278 (p. 280 resumen; p. 285 acciones).
-- Pendientes ajenos al Rol D: ver §0.7.
+- Pendientes ajenos al Rol D: ver sección 0.7.
 
 ## 22. Documento único del usuario (5 dic 2026, 10:10)
-- Creado `08-usuario.md`: quién es el usuario, decisión, problema, datos y límites en un solo archivo, con fuentes. Si cambia algún dato, actualizar `02` y luego `08`.
+- Creado `10-usuario-resumen.md` (antes `08-usuario.md`): quién es el usuario, decisión, problema, datos y límites en un solo archivo, con fuentes. Si cambia algún dato, actualizar `02` y luego `10`.
 
 ## 22. Fuentes del lugar de origen (5 dic 2026, 15:30)
 - Auditoría: las fuentes originales eran de China, España, Etiopía, Argelia y Bolivia; ninguna era de Perú.
@@ -283,11 +283,27 @@ Cada ficha incluye: referencia APA 7, DOI, base donde se halló, hallazgo clave 
 - IEEE Xplore, `late blight` AND `weather`, 2022–2027: 44 resultados; casi todos son clasificación de imágenes de hojas (sin relación con el pronóstico de HR/T). No se incorpora ninguno nuevo; Touati 2026 ya estaba. Candidato a evaluar: Hazra y Padmanaban (2023, IGARSS), predicción espacio-temporal de rancha con datos multimodales.
 - Incorporada Klein et al. (2023): mismo valle del Río Santa; ficha en `paper/fichas/Klein-2023.md`, fila 20 de `06-matriz-afirmaciones.md`, referencia y tabla de origen en `02`.
 - Pendiente: Pérez Barrera et al. (2024), usabilidad de sistemas de apoyo en Perú (tandfonline; puede exigir verificación humana).
-- Limpieza: se retiraron de todos los `.md` las referencias a documentos ajenos a las fuentes citables; el §8 pasó a describir el alcance de la revisión.
+- Limpieza: se retiraron de todos los `.md` las referencias a documentos ajenos a las fuentes citables; el sección 8 pasó a describir el alcance de la revisión.
 
 ## 24. Incorporación de fuentes y tesis (5 dic 2026, mediodía)
 
-- Decisión de Jorge (D8): la tesis se cita como Carhuancho Rodriguez (2026), solo para afirmaciones coherentes con los datos y con página (matriz filas T1–T3; `08-coherencia-metodologica.md` §4).
+- Decisión de Jorge (D8): la tesis se cita como Carhuancho Rodriguez (2026), solo para afirmaciones coherentes con los datos y con página (matriz filas T1–T3; `08-coherencia-metodologica.md` sección 4).
 - Incorporadas y leídas: Pérez Barrera et al. (2024), Khadka et al. (2022), Hazra y Padmanaban (2023, IEEE), Nitha et al. (2025). Indexación comprobada: Scopus (Khadka por DOI; Nitha en la búsqueda de verificación; Pérez Barrera en la búsqueda del 5 dic) e IEEE Xplore (Hazra, pie del PDF).
-- Nuevo `08-coherencia-metodologica.md` (cadena decisión → evaluación) y `09-recomendaciones-para-el-equipo.md`.
-- Reejecución: repetir las consultas de §22 y §23; `build_documento_central.py` regenera el documento central.
+- Nuevo `08-coherencia-metodologica.md` (cadena decisión -> evaluación) y `09-recomendaciones-para-el-equipo.md`.
+- Reejecución: repetir las consultas de sección 22 y sección 23; `build_documento_central.py` regenera el documento central.
+
+## 25. Auditoría de `product/` (5 dic 2026, 11:15)
+
+- Caracteres: sin caracteres corruptos (U+FFFD, de control ni invisibles) en ningún `.md`. Se reemplazaron por texto plano el signo de sección, las flechas, el signo de aproximación, el punto medio, las comillas angulares, el menos tipográfico, el guion largo y los dibujos de árbol. Se conservan °, ×, ≤, ≥ y el guion para rangos.
+- Tablas: todas con el mismo número de columnas por fila.
+- Fuentes: 14 PDF, 14 fichas y 14 filas de `paper/INDICE.md`; las fichas, la matriz y las referencias APA de `02` coinciden. Cifra de impacto (0,082 frente a 0,005 inicios por píxel-día; aprox. 16 veces) verificada contra `07-resultados-analisis-datos.json`.
+- Archivos: `08-usuario.md` pasó a `10-usuario-resumen.md` (había dos archivos 08) y se actualizó con las fuentes nuevas; `01-evidencia-usuario.md` queda marcado como histórico.
+- Pendiente: los [COMPLETAR] de otros roles (sección 0.7).
+
+## 26. Cierre de auditoría (5 dic 2026, tarde)
+- SENAMHI: se abrieron tres boletines. El N.° 85 (25-28 mar 2024) trae un producto experimental de rancha (Blitecast, GFS de 27 km, mapas a 4 días; caso mostrado: Junín; Áncash no figura). Los otros dos (riesgo agroclimático dic 2024-feb 2025; pronóstico de papa 12-21 dic 2025) no mencionan rancha. Se cita como antecedente institucional no académico en sección G.4.
+- Tesis de Carhuancho (2026): T1 (pp. 74, 77) y T3 (pp. 78-79) verificadas en el PDF. T2 (13 MB, 0,08 s) no se usa: la Tabla 16 (p. 75) dice 2.306 GB y el texto de la p. 76 dice 31.306 GB, y cita una "Tabla 8" inexistente.
+- D9 se mantiene: nada en `product/` afirma una relación entre el conjunto de datos de la competencia y la tesis, ni cita el artículo de datos de 2025. El `README.md` de la raíz sí lo cita (línea 131) y queda fuera de esta carpeta: lo decide Jorge.
+- Perez 2022: indexación comprobada a nivel de revista, no de artículo; así se declara en ficha e INDICE.
+- Pendiente: los [COMPLETAR] de otros roles (cifras del modelo, hardware, tiempos).
+

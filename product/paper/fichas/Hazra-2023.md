@@ -1,7 +1,7 @@
-# Ficha · Hazra-2023
+# Ficha - Hazra-2023
 - **Referencia (APA 7):** Hazra, J., & Padmanaban, M. (2023). Sustainable farming – A spatio-temporal adaptation of late blight disease prediction using multi-modal data. En *IGARSS 2023 – 2023 IEEE International Geoscience and Remote Sensing Symposium* (pp. 313–316). IEEE. https://doi.org/10.1109/IGARSS52108.2023.10282280
 - **DOI:** https://doi.org/10.1109/IGARSS52108.2023.10282280
-- **Base:** IEEE Xplore · **PDF:** `../Hazra_2023_IGARSS_late-blight-spatiotemporal.pdf`
+- **Base:** IEEE Xplore - **PDF:** `../Hazra_2023_IGARSS_late-blight-spatiotemporal.pdf`
 - **RQ:** RQ2, RQ4
 - **Utilidad:** Una regla fija de rancha subió de 55 % a 77 % de exactitud al ajustarse localmente con datos de campo; respalda declarar CARAH como regla externa sin validar en Áncash
 - **Límite:** Estudio en West Bengal (India), 50 agricultores; usa precipitación y satélite, que nuestro producto no tiene; solo se leyeron las pp. 314–315

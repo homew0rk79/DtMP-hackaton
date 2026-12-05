@@ -1,7 +1,7 @@
-# Ficha · Hanchen-2025
+# Ficha - Hanchen-2025
 - **Referencia (APA 7):** Hänchen, L., Potter, E., Klein, C., Calanca, P., Maussion, F., Gurgiser, W., & Wohlfahrt, G. (2025). A novel framework for analyzing rainy season dynamics in semi-arid environments: A case study in the Peruvian Rio Santa basin. Hydrology and Earth System Sciences, 29(12), 2727–2747.
 - **DOI:** https://doi.org/10.5194/hess-29-2727-2025
-- **Base:** Scopus · **PDF:** `../Hanchen_2025_HESS_rainy-season-Rio-Santa.pdf`
+- **Base:** Scopus - **PDF:** `../Hanchen_2025_HESS_rainy-season-Rio-Santa.pdf`
 - **RQ:** Contexto
 - **Utilidad:** Ubica la cuenca del Río Santa y da la estación lluviosa (sep–abr); no prueba nada sobre rancha
 - **Verificación:** texto completo leído el 4 dic 2026

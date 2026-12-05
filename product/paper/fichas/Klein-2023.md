@@ -1,7 +1,7 @@
-# Ficha · Klein-2023
-- **Referencia (APA 7):** Klein, C., Potter, E. R., Zauner, C., Gurgiser, W., Cruz Encarnación, R., Cochachín Rapre, A., & Maussion, F. (2023). Farmers’ first rain: Investigating dry season rainfall characteristics in the Peruvian Andes. *Environmental Research Communications, 5*(7), Article 071004. https://doi.org/10.1088/2515-7620/ace516
+# Ficha - Klein-2023
+- **Referencia (APA 7):** Klein, C., Potter, E. R., Zauner, C., Gurgiser, W., Cruz Encarnación, R., Cochachín Rapre, A., & Maussion, F. (2023). Farmers' first rain: Investigating dry season rainfall characteristics in the Peruvian Andes. *Environmental Research Communications, 5*(7), Article 071004. https://doi.org/10.1088/2515-7620/ace516
 - **DOI:** https://doi.org/10.1088/2515-7620/ace516
-- **Base:** Scopus · **PDF:** `../Klein_2023_EnvResCommun_RioSanta.pdf` (11 páginas; artículo sin paginación de revista: se cita la página impresa)
+- **Base:** Scopus - **PDF:** `../Klein_2023_EnvResCommun_RioSanta.pdf` (11 páginas; artículo sin paginación de revista: se cita la página impresa)
 - **RQ:** Contexto (usuario y lugar)
 - **Utilidad:** Río Santa entre Cordillera Negra y Cordillera Blanca (Huaraz 3 052 m); agricultura predominantemente de secano; inicio de siembra ligado a lluvias de fin de la estación seca; WRF a 2 y 4 km sobre la misma zona
 - **Límite:** trata lluvias de siembra, no rancha ni cultivos concretos (la papa no aparece como tema); no valida CARAH

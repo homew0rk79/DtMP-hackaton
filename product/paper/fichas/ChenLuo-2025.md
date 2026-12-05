@@ -1,7 +1,7 @@
-# Ficha · ChenLuo-2025
+# Ficha - ChenLuo-2025
 - **Referencia (APA 7):** Chen, L., & Luo, Z. (2025). Study on the ensemble forecast method for potato late blight based on the CARAH model. Meteorological Applications, 32, e70141.
 - **DOI:** https://doi.org/10.1002/met.70141
-- **Base:** Scopus · **PDF:** `../ChenLuo_2025_MetApps_CARAH-ensemble.pdf`
+- **Base:** Scopus - **PDF:** `../ChenLuo_2025_MetApps_CARAH-ensemble.pdf`
 - **RQ:** RQ2, RQ4
 - **Utilidad:** Justifica mostrar riesgo con margen y un próximo paso probabilístico
 - **Verificación:** texto completo leído el 4 dic 2026

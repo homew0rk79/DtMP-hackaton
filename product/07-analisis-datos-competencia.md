@@ -1,4 +1,4 @@
-# 07 · Coherencia con los datos de la competencia (cálculo propio, 5 dic 2026)
+# 07 - Coherencia con los datos de la competencia (cálculo propio, 5 dic 2026)
 
 **Fuentes:** `D:\hack-ai\Data\{train,test,static}.npz` y Kaggle (Overview y Data, leídas el 5 dic 2026). **Regla:** CARAH, Tabla 2 de Wu et al. (2023, p. 1477). **Código:** `analisis_datos_carah.py` (solo numpy; resultados en `07-resultados-analisis-datos.json`).
 
@@ -7,7 +7,7 @@
 |---|---|
 | Entrada X | GFS, (2935, 17, 13, 4) = RH, T(K), U, V; 0,25° (~27 km) |
 | Objetivo Y | WRF v4.5 (AIRE-ANDINO), (2935, 70, 35, 4); 3 km; fila 0 = sur |
-| Dominio WRF | lat −10,264 a −8,403; lon −78,033 a −77,104 (Cordillera Blanca, Áncash) |
+| Dominio WRF | lat -10,264 a -8,403; lon -78,033 a -77,104 (Cordillera Blanca, Áncash) |
 | Periodo de entrenamiento | 18 feb a 30 jun 2024 (2 935 h; 14 bloques de horas consecutivas por 13 huecos) |
 | Test | 2 jul a 4 ago 2024 (792 h; se evalúan 264) |
 | DEM | 115 a 5 782 m; mediana 3 756 m; 75 % de píxeles por encima de 2 900 m |
@@ -26,7 +26,7 @@ Se aplicó la regla CARAH al objetivo WRF (periodo húmedo con HR > 90 %, interr
 Otras medidas (todo el dominio): error medio absoluto del GFS interpolado frente al WRF de 11,1 % en HR y 2,76 °C en T; correlación espacial de las horas en episodio WRF vs GFS = 0,22.
 
 ## 3. Lectura (qué sí y qué no se puede afirmar)
-- **Sí:** con la data del reto, el GFS interpolado casi no ve los periodos húmedos favorables que contiene el WRF (≈ 16 veces menos inicios y ≈ 18 veces menos horas bajo 3 500 m). Eso justifica convertir el GFS en mapas de 3 km para esta decisión.
+- **Sí:** con la data del reto, el GFS interpolado casi no ve los periodos húmedos favorables que contiene el WRF (aprox. 16 veces menos inicios y aprox. 18 veces menos horas bajo 3 500 m). Eso motiva convertir el GFS en mapas de 3 km para esta decisión; no prueba que el modelo del equipo cierre esa brecha (hay que medirlo con la línea base).
 - **Sí:** el riesgo se concentra en zonas bajas y medias. Sobre 4 000 m la T media del periodo suele ser < 7 °C y la regla no marca infección (T media del WRF: 6,4 °C entre 4 000 y 4 500 m y 3,7 °C sobre 4 500 m; en esas bandas 61 % y 84 % de las horas-píxel están bajo 7 °C). El producto debe decir "sin riesgo CARAH por frío" y no "sin humedad".
 - **Sí:** el ciclo diario es marcado (hora de Lima): la fracción de horas con HR > 90 % es ~34 % a medianoche y ~9 % a mediodía; baja de 35 % en marzo a 11 % en junio.
 - **No:** esto no valida el modelo del equipo ni la regla en campo. El WRF no es una observación; los valores son la señal que el modelo debe reproducir, no el riesgo real.

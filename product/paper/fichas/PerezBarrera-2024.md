@@ -1,11 +1,11 @@
-# Ficha · PerezBarrera-2024
+# Ficha - PerezBarrera-2024
 - **Referencia (APA 7):** Pérez Barrera, W., Kawarazuka, N., Fonseca Martel, C., & Andrade-Piedra Naranjo, J. (2024). A decision support tool for potato late blight management: Assessing its usability for women farmers to achieve equitable impacts in the highlands of Peru. *NJAS: Impact in Agricultural and Life Sciences, 96*(1), Article 2385564. https://doi.org/10.1080/27685241.2024.2385564
 - **DOI:** https://doi.org/10.1080/27685241.2024.2385564
-- **Base:** Scopus · **PDF:** `../PerezBarrera_2024_NJAS_DSS-usability-Peru.pdf`
+- **Base:** Scopus - **PDF:** `../PerezBarrera_2024_NJAS_DSS-usability-Peru.pdf`
 - **RQ:** RQ1, RQ3
 - **Utilidad:** Usabilidad de una herramienta de apoyo para rancha con agricultores peruanos (La Libertad y Pasco); define restricciones de diseño del producto
 - **Límite:** Estudio cualitativo con dos comunidades (Chugay, La Libertad, 3 371 m; Paucartambo, Pasco, 2 925 m); no es Áncash; la herramienta evaluada usa días de lluvia, que nuestro modelo no predice
-- **Verificación:** texto completo leído el 5 dic 2026 (páginas: página impresa del artículo (PDF − 1))
+- **Verificación:** texto completo leído el 5 dic 2026 (páginas: página impresa del artículo (PDF - 1))
 
 ## Hallazgos con página
 | Hallazgo | Pág. |

@@ -1,4 +1,4 @@
-# Debí Tirar Más Prompts · Alerta de rancha para papa en la Cordillera Blanca (BORRADOR de Rol D)
+# Debí Tirar Más Prompts - Alerta de rancha para papa en la Cordillera Blanca (BORRADOR de Rol D)
 
 > Plantilla para el `README.md` del repositorio. Lo marcado [COMPLETAR] depende de Rol B/C (instalación, ejecución) o del equipo. Regla: sin claves de API en el código.
 
@@ -22,7 +22,7 @@ Convierte el pronóstico global GFS (~27 km) en mapas de 3 km de humedad relativ
 Necesita `data/static.npz` [COMPLETAR dónde obtenerlo]. El pronóstico se cachea 1–6 h para no pasar los límites de Open-Meteo (5,000 llamadas/h).
 
 ## Cómo usa el modelo (resumen)
-GFS actual (Open-Meteo) → modelo de Kaggle (`models/`) → mapas 70×35 de RH, T, U, V a 3 km → conteo de horas en periodo húmedo favorable por píxel → nivel por zona (estricto y con margen). Los mismos pesos de la submission final.
+GFS actual (Open-Meteo) -> modelo de Kaggle (`models/`) -> mapas 70×35 de RH, T, U, V a 3 km -> conteo de horas en periodo húmedo favorable por píxel -> nivel por zona (estricto y con margen). Los mismos pesos de la submission final.
 
 ## Reproducibilidad
 - `train/submission_notebook.ipynb` genera el `submission.csv` solo con la data oficial [COMPLETAR por Rol B].
