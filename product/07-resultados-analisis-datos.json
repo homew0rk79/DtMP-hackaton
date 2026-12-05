@@ -1,0 +1,37 @@
+{
+ "dias_en_bloques_>=24h": 120.8,
+ "paso_pixeles": 1,
+ "bandas": {
+  "0-3500m": {
+   "pixeles": 1011,
+   "inicios_por_pixel_dia_WRF": 0.082,
+   "inicios_por_pixel_dia_GFS": 0.005,
+   "horas_episodio_por_pixel_dia_WRF": 1.45,
+   "horas_episodio_por_pixel_dia_GFS": 0.08
+  },
+  "3500-4000m": {
+   "pixeles": 436,
+   "inicios_por_pixel_dia_WRF": 0.034,
+   "inicios_por_pixel_dia_GFS": 0.006,
+   "horas_episodio_por_pixel_dia_WRF": 0.77,
+   "horas_episodio_por_pixel_dia_GFS": 0.1
+  },
+  "4000-4500m": {
+   "pixeles": 669,
+   "inicios_por_pixel_dia_WRF": 0.015,
+   "inicios_por_pixel_dia_GFS": 0.004,
+   "horas_episodio_por_pixel_dia_WRF": 0.37,
+   "horas_episodio_por_pixel_dia_GFS": 0.07
+  },
+  "4500-6000m": {
+   "pixeles": 334,
+   "inicios_por_pixel_dia_WRF": 0.005,
+   "inicios_por_pixel_dia_GFS": 0.002,
+   "horas_episodio_por_pixel_dia_WRF": 0.12,
+   "horas_episodio_por_pixel_dia_GFS": 0.03
+  }
+ },
+ "corr_espacial_horas_WRF_vs_GFS": 0.22,
+ "HR_MAE_GFS_vs_WRF": 11.1,
+ "T_MAE_GFS_vs_WRF": 2.76
+}
