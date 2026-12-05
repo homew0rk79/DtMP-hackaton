@@ -2,6 +2,16 @@
 
 Dueño: Jorge Chamorro · Generado a partir de los archivos de `product/` (regenerar con `python build_documento_central.py`) · Reglas: sin commit ni push; cada afirmación con fuente (PDF de `paper/`, Kaggle/`Data`, o cálculo reproducible); lo no respaldado va como [S].
 
+## Qué debe leer cada compañero (5 dic 2026)
+| Rol | Lea primero | Para qué |
+|---|---|---|
+| A · Modelo | §D3 (recomendaciones para Rol A), §F | Línea base que hay que superar (GFS interpolado: ≈ 16 veces menos inicios de infección que el WRF bajo 3 500 m), métricas por decisión y por altitud, límites del entrenamiento |
+| B · Puente de datos | §D3 (Rol B), §F | Continuidad horaria, unidades, orden de filas, mismo modelo de Kaggle en el producto |
+| C · Producto | §C, §D3 (Rol C) | Usuario, decisión, restricciones de diseño con fuente (baja alfabetización, uso del celular, límites del modelo) |
+| Todos | §E y «Qué no afirmar» en §D3 | Límites declarados y afirmaciones prohibidas |
+
+Para escribir el reporte, README o guion: usar §G, §H e §I, y citar solo lo que figure en la matriz de §D (cada fila tiene fuente y página).
+
 ## A. Qué te pidió el equipo y en qué estado está
 Fuente: `docs-general/plan-equipo-y-roles.md` (rol D) y `REPORTE_PRODUCTO.md`.
 
@@ -19,18 +29,20 @@ Fuente: `docs-general/plan-equipo-y-roles.md` (rol D) y `REPORTE_PRODUCTO.md`.
 | Grabar y editar el video (lun 7 dic) | Pendiente (Jorge) | §I |
 | Enviar el formulario (mar 8 dic, mañana) | Pendiente (Jorge) | — |
 
-Pendientes que no son del Rol D: pesos y métricas del modelo, instalación, link del video, nombres de integrantes.
+Pendientes que no son del Rol D (cada uno con su dueño): Rol A, cifras del modelo; Rol B, instalación y semillas; Rol C, interfaz y ejecución de la app; equipo, nombres y link del video. Detalle en el SDD §0.7.
 
 ## Índice
-B. Resumen en una página · C. Usuario, decisión y árbol de problemas · D. Fuentes y matriz de afirmaciones · E. Límites y lo que no se pudo hacer · F. Coherencia con los datos de la competencia · G. Reporte del producto (borrador) · H. README (borrador) · I. Guion del video (borrador)
+Qué debe leer cada compañero · B. Resumen en una página · C. Usuario, decisión y árbol de problemas · D. Fuentes y matriz de afirmaciones · E. Límites y lo que no se pudo hacer · F. Coherencia con los datos de la competencia · G. Reporte del producto (borrador) · H. README (borrador) · I. Guion del video (borrador)
 
 ## B. Resumen en una página
 - **Usuario:** productor de papa de la Cordillera Blanca (Áncash), zona del modelo del reto (Kaggle).
 - **Decisión:** cada mañana, a 24–48 h, ¿hay horas favorables a la infección por rancha (*Phytophthora infestans*) en mi zona, y debo revisar el cultivo o programar un fungicida preventivo?
-- **Problema (con fuentes):** hoy se aplica por calendario o se reacciona al síntoma (Meno 2023 p. 1; Touati 2026 p. 1; Biri 2026 p. 1); el pronóstico global da una cifra por celda de ~27 km y en montaña la humedad estimada desde una estación base se subestima (Wu 2023 p. 1479).
+- **Problema (con fuentes):** hoy se aplica por calendario o se reacciona al síntoma (Meno 2023 p. 1; Touati 2026 p. 1; Biri 2026 p. 1); en Perú se aplica en promedio 15 veces por campaña y se decide por experiencia (Pérez Barrera 2024 pp. 12, 22); el pronóstico global da una cifra por celda de ~27 km y en montaña la humedad estimada desde una estación base se subestima (Wu 2023 p. 1479).
 - **Regla de riesgo:** CARAH, con HR y T horarias, las mismas variables que entrega el modelo (Wu 2023 p. 1477).
 - **Dato propio de coherencia:** en los datos de entrenamiento, el GFS interpolado detecta unas 16 veces menos inicios de infección que el WRF bajo 3 500 m; sobre 4 000 m domina el frío (§F).
-- **Límites:** sin precipitación ni mojado de hoja; HR muy incierta (Chen y Luo 2025 p. 7); el modelo imita al WRF, no a estaciones; entrenado feb–jun 2024; regla no validada en los Andes; sin entrevistas a usuarios.
+- **Diseño del producto:** salida simple (semáforo e íconos) por baja alfabetización y uso del celular casi solo para llamadas (Pérez Barrera 2024 pp. 18–19).
+- **Evaluación:** aciertos, fallos y falsas alarmas de los inicios de infección (POD, FAR, CSI; Nitha 2025 p. 7), además del error de HR.
+- **Límites:** una regla fija de rancha mejora con ajuste local (Hazra y Padmanaban 2023 p. 315) y no hay observaciones para ajustarla; sin precipitación ni mojado de hoja; HR muy incierta (Chen y Luo 2025 p. 7); el modelo imita al WRF, no a estaciones; entrenado feb–jun 2024; regla no validada en los Andes; sin entrevistas a usuarios.
 
 ---
 
@@ -39,9 +51,9 @@ B. Resumen en una página · C. Usuario, decisión y árbol de problemas · D. F
 Convención de evidencia: [V] = verificado en texto completo (PDF en `paper/`); [A] = solo resumen en Scopus/IEEE (PDF pendiente de descarga manual, ver `paper/INDICE.md`); [S] = supuesto de diseño sin fuente académica aún. Ventana de fuentes: 2022–2027.
 
 ### 1. Decisión de diseño
-- **Usuario concreto:** productor/a de papa de la Cordillera Blanca, Áncash [V: la zona del modelo es la Cordillera Blanca, dominio WRF lat −10,26 a −8,40 y lon −78,03 a −77,10 (Kaggle, Overview y Data)]. Que cultive papa en esa zona y que viva en la cuenca del Río Santa es [S]: no hay fuente académica verificada.
+- **Usuario concreto:** productor/a de papa de la Cordillera Blanca, Áncash [V: la zona del modelo es la Cordillera Blanca, dominio WRF lat −10,26 a −8,40 y lon −78,03 a −77,10 (Kaggle, Overview y Data)]. Que cultive papa en esa zona es [S]: las fuentes peruanas verificadas sobre el manejo de la rancha son de la sierra central (Pasco y Junín; Perez et al., 2022), no de Áncash. La Cordillera Blanca drena al Río Santa, cuenca de la que sí hay estudio de lluvias (Hänchen et al., 2025).
 - **Decisión real (cada mañana, horizonte 24–48 h):** ¿hay horas con condiciones favorables a la infección por *Phytophthora infestans* en mi zona y debo programar o adelantar una aplicación preventiva de fungicida / revisar el cultivo?
-- **Por qué rancha y no heladas:** el repo oficial ya trae un ejemplo de alerta de heladas (`app/ejemplo_producto.py`) y *El reto* lista heladas como idea (diap. 8); rancha usa las mismas variables del modelo (HR y T horarias) y diferencia el producto (Originalidad, 10 pts). El demo es en diciembre, en plena época de lluvias, cuando la rancha es relevante y las heladas no [S: confirmar ventana fenológica con fuente].
+- **Por qué rancha y no heladas:** el repo oficial ya trae un ejemplo de alerta de heladas (`app/ejemplo_producto.py`) y *El reto* lista heladas como idea (diap. 8); rancha usa las mismas variables del modelo (HR y T horarias) y diferencia el producto (Originalidad, 10 pts). El demo en diciembre cae dentro de la estación lluviosa de la cuenca del Río Santa, que concentra la precipitación entre septiembre y abril [V: Hänchen et al., 2025, p. 2728]; la ventana fenológica de la papa en Áncash sigue siendo [S].
 
 ### 2. Coherencia con los datos de la competencia
 | Elemento del reto | Evidencia | Uso en el producto |
@@ -59,9 +71,9 @@ Resultado de la prueba de coherencia con los datos: ver `07-analisis-datos-compe
 **Problema central:** el productor de papa de montaña decide cuándo proteger el cultivo sin información de humedad y temperatura a escala de su valle, por lo que aplica por calendario o reacciona cuando la enfermedad ya es visible.
 
 **Efectos**
-1. Aplicación de fungicida profiláctica frecuente, con costo y contaminación: el manejo convencional suele ser por aplicación semanal profiláctica [V: Meno et al., 2023]; los productores aplican sin un sistema de apoyo a la decisión confiable [V: Biri et al., 2026, p. 1].
+1. Aplicación de fungicida profiláctica frecuente, con costo y contaminación: el manejo convencional suele ser por aplicación semanal profiláctica [V: Meno et al., 2023]; los productores aplican sin un sistema de apoyo a la decisión confiable [V: Biri et al., 2026, p. 1]. **En el Perú (Pasco y Junín, 2 422–4 209 m):** los agricultores encuestados aplican cerca de una vez por semana, con 11–20 aplicaciones por temporada en Paucartambo [V: Perez et al., 2022, p. 9]; se informan sobre todo con vendedores de agroquímicos o por experiencia [V: p. 1]; la primera aplicación suele basarse en calendario [V: p. 9] y la falta de indicadores climáticos podría explicarlo [V: p. 12]. Los sistemas de apoyo tradicionales exigen datos precisos y computadoras, y no sirven a agricultores de pocos recursos [V: p. 2].
 2. Detección tardía: los sistemas basados en imágenes necesitan síntomas visibles y por eso son reactivos [V: Touati et al., 2026].
-3. Pérdidas de rendimiento por rancha [V: Biri 2026, p. 2]: pérdida de 30–100 % según clima y cultivar, pero es cifra secundaria (Berihun y Woldegiorgis, 2013) y de Etiopía; no se usa como cifra del proyecto.
+3. Pérdidas de rendimiento por rancha [V: Perez et al., 2022, p. 9]: en Pasco y Junín los agricultores estimaron una pérdida potencial superior al 50 % si no usaran fungicidas (percepción declarada, no medición). La cifra de Biri (30–100 %, Etiopía, fuente secundaria) no se usa.
 
 **Causas**
 1. *Información meteorológica gruesa para terreno complejo.* El pronóstico global da una cifra por celda de ~27 km [V: *El reto*, diap. 3]. En montaña la topografía es compleja y el clima es vertical, lo que dificulta monitorear y pronosticar la rancha [V: Wu et al., 2023, p. 1476]; la HR estimada desde una estación base se subestima en condiciones húmedas por las diferencias de temperatura y de condiciones geográficas entre la estación y el campo [V: Wu et al., 2023, p. 1479]; el error medio de la HR estimada fue 8.0 % y el de la T, 1.17 °C [V: Wu et al., 2023]. Los autores piden mejorar la resolución de los productos de pronóstico de superficie [V: Wu et al., 2023]. En Bolivia, los servicios climáticos no dan pronósticos útiles por la baja densidad de estaciones [V: Gilles et al., 2023].
@@ -84,11 +96,35 @@ Resultado de la prueba de coherencia con los datos: ver `07-analisis-datos-compe
 ### 6. Referencias verificadas (APA 7, texto completo en `paper/`)
 - Meno, L., Escuredo, O., Abuley, I. K., & Seijo, M. C. (2023). Predicting daily aerobiological risk level of potato late blight using C5.0 and random forest algorithms under field conditions. *Sensors, 23*(8), 3818. https://doi.org/10.3390/s23083818
 - Yuan, P., Xia, Y., Dong, M., He, C., Liu, D., Tan, Y., & Dong, S. (2026). PLB-GPT: Potato late blight prediction with generative pretrained transformer and optimizing. *Mathematics, 14*(2), 225. https://doi.org/10.3390/math14020225
+- Hänchen, L., Potter, E., Klein, C., Calanca, P., Maussion, F., Gurgiser, W., & Wohlfahrt, G. (2025). A novel framework for analyzing rainy season dynamics in semi-arid environments: A case study in the Peruvian Rio Santa basin. *Hydrology and Earth System Sciences, 29*(12), 2727–2747. https://doi.org/10.5194/hess-29-2727-2025
+- Klein, C., Potter, E. R., Zauner, C., Gurgiser, W., Cruz Encarnación, R., Cochachín Rapre, A., & Maussion, F. (2023). Farmers’ first rain: Investigating dry season rainfall characteristics in the Peruvian Andes. *Environmental Research Communications, 5*(7), Article 071004. https://doi.org/10.1088/2515-7620/ace516
+- Carhuancho Rodriguez, C. A. (2026). *Desarrollo de un modelo de predicción espaciotemporal de variables atmosféricas en zonas de glaciares usando redes neuronales artificiales* [Tesis de licenciatura, Pontificia Universidad Católica del Perú].
+- Hazra, J., & Padmanaban, M. (2023). Sustainable farming – A spatio-temporal adaptation of late blight disease prediction using multi-modal data. En *IGARSS 2023 – 2023 IEEE International Geoscience and Remote Sensing Symposium* (pp. 313–316). IEEE. https://doi.org/10.1109/IGARSS52108.2023.10282280
+- Khadka, A., Wagnon, P., Brun, F., Shrestha, D., Lejeune, Y., & Arnaud, Y. (2022). Evaluation of ERA5-Land and HARv2 reanalysis data at high elevation in the Upper Dudh Koshi Basin (Everest Region, Nepal). *Journal of Applied Meteorology and Climatology, 61*(8), 931–954. https://doi.org/10.1175/JAMC-D-21-0091.1
+- Nitha, V., Pramada, S. K., Praseed, N. S., & Sridhar, V. (2025). Performance evaluation of numerical weather prediction models in forecasting rainfall events in Kerala, India. *Atmosphere, 16*(4), Article 372. https://doi.org/10.3390/atmos16040372
+- Pérez Barrera, W., Kawarazuka, N., Fonseca Martel, C., & Andrade-Piedra Naranjo, J. (2024). A decision support tool for potato late blight management: Assessing its usability for women farmers to achieve equitable impacts in the highlands of Peru. *NJAS: Impact in Agricultural and Life Sciences, 96*(1), Article 2385564. https://doi.org/10.1080/27685241.2024.2385564
+- Perez, W., Forbes, G. A., Arias, R., Pradel, W., Kawarazuka, N., & Andrade-Piedra, J. (2022). Farmer perceptions related to potato production and late blight management in two communities in the Peruvian Andes. *Frontiers in Sustainable Food Systems, 6*, Article 873490. https://doi.org/10.3389/fsufs.2022.873490
 - Touati, F. Z., Loukil, L., & Bekkouche, K. (2026). Early warning system for potato early and late blight prediction: A multi-model approach for weather data. *2026 International Conference on Cyber Management and Engineering (CyMaEn)*. https://doi.org/10.1109/CYMAEN69506.2026.11798468
 
 - Wu, Q., Yang, Y.-Y., Andom, O., Li, Y.-L., Luo, Z.-Z., & Guo, A.-H. (2023). Effectiveness of potato late blight (Phytophthora infestans) forecast by meteorological estimation in mountainous terrain based on CARAH rules. *Fungal Biology, 127*(12), 1475–1483. https://doi.org/10.1016/j.funbio.2023.11.002
 - Chen, L., & Luo, Z. (2025). Study on the ensemble forecast method for potato late blight based on the CARAH model. *Meteorological Applications, 32*, e70141. https://doi.org/10.1002/met.70141
 - Gilles, J. L., García, M., Yucra, E. S., Quispe, R., Poma, A., Quispe, J. M., Rojas, K., & Cabrera, P. (2023). Validating local meteorological forecast knowledge in the Bolivian Altiplano: Moving toward the co-production of agricultural forecasts. *Climate and Development, 15*(4), 280–291. https://doi.org/10.1080/17565529.2022.2077692
+
+### 6b. Origen geográfico de las fuentes (qué es del lugar de los datos y qué no)
+| Fuente | Lugar del estudio | Cercanía a la Cordillera Blanca |
+|---|---|---|
+| Hänchen et al., 2025 | Cuenca del Río Santa, Perú | **Misma cuenca**; solo clima (estación lluviosa) |
+| Klein et al., 2023 | Valle del Río Santa (Huaraz), Perú | **Misma cuenca y entre las dos cordilleras**; solo clima y calendario de siembra de agricultores de secano; no trata rancha |
+| Pérez Barrera et al., 2024 | La Libertad y Pasco, Perú (2 925–3 371 m) | Andes peruanos; **no Áncash**; usabilidad de una herramienta de apoyo para rancha |
+| Khadka et al., 2022 | Himalaya (Nepal) | Otra cordillera; solo respalda la necesidad de downscaling |
+| Perez et al., 2022 | Pasco y Junín, Perú (2 422–4 209 m) | Mismos Andes peruanos; **sierra central, no Áncash**; manejo de la rancha por agricultores |
+| Gilles et al., 2023 | Altiplano boliviano | Andes, otro país |
+| Wu et al., 2023; Chen y Luo, 2025; Yuan et al., 2026 | China (Wu y Chen y Luo: Chongqing) | Otra región; aportan la regla CARAH y el error de HR |
+| Meno et al., 2023 | A Limia, España | Otra región; manejo profiláctico semanal |
+| Biri et al., 2026 | Etiopía | Otra región; contraste con modelos que usan lluvia |
+| Touati et al., 2026 | Argelia (datos públicos) | Otra región; contraste con detección por imágenes |
+
+Conclusión: la evidencia sobre la **decisión del agricultor** ya incluye Perú (Perez 2022) y el clima de la cuenca (Hänchen 2025); la validez de la **regla CARAH** en la Cordillera Blanca no tiene fuente local y queda declarada como límite. No se encontró en la búsqueda web ningún estudio sobre rancha en Áncash; falta confirmarlo en Scopus.
 
 ### 7. Referencias solo con resumen [A]
 - Biri, B., Fininsa, C., Terefe, H., Bekeko, Z., Mohammed, A., Takele, K., & Teshome, G. (2026). *Journal of Phytopathology, 174*(1), e70257. https://doi.org/10.1111/jph.70257; usado para los efectos 1 y 3.
@@ -124,6 +160,21 @@ Las fichas completas están en `paper/fichas/` y el índice en `paper/INDICE.md`
 | 13 | Aplicación de fungicida sin sistema de apoyo a la decisión (Etiopía) | Biri-2026 | 1 |
 | 14 | Duración mínima de periodo húmedo para infección leve según T media (16,5 h a 7 °C; 10,75 h desde 15 °C) | Wu-2023 (Tabla 2) | 1477 |
 
+| 15 | Agricultores peruanos (Pasco, Junín): 11–20 aplicaciones, intervalo ≈ 1 semana (Paucartambo) | Perez-2022 | PDF 9 |
+| 16 | Información de vendedores o experiencia; primera aplicación por calendario | Perez-2022 | PDF 1 y 9 |
+| 17 | Pérdida potencial > 50 % si no usaran fungicidas (percepción) | Perez-2022 | PDF 9 |
+| 18 | SAD tradicionales no apropiados para agricultores de pocos recursos | Perez-2022 | PDF 2 |
+| 20 | En el Río Santa la agricultura es predominantemente de secano; la estación lluviosa va de mediados de sep.–oct. a mayo–junio y las lluvias de fin de seca marcan el inicio de siembra | Klein-2023 | 2 |
+| 21 | Los agricultores peruanos aplican en promedio 15 veces por campaña (3–20) y deciden por experiencia, con sobre o sub-aplicación | PerezBarrera-2024 | 12, 22 |
+| 22 | El analfabetismo (sobre todo > 50 años) limita el uso de herramientas; el celular se usa sobre todo para llamadas | PerezBarrera-2024 | 18–19 |
+| 23 | Los reanálisis sobreestiman levemente la HR y no reproducen procesos locales en terreno complejo; se recomienda downscaling | Khadka-2022 | 931, 940 |
+| 24 | Una regla fija de rancha mejoró de 55 % a 77 % de exactitud con ajuste local (India) | Hazra-2023 | 315 |
+| 25 | Verificación de eventos con tabla de contingencia (POD, FAR, CSI); la habilidad cae del día 1 al día 3 | Nitha-2025 | 7, 10 |
+| T1 | Error mayor en la región montañosa central que en costa y Amazonía | Carhuancho Rodriguez (2026), tesis PUCP | 74, 77 |
+| T2 | Modelo ligero (13 MB; 0,08 s/día) frente a WRF (2,3 GB; 386 s); antecedente, no medición propia | Carhuancho Rodriguez (2026) | 75 |
+| T3 | Falta corrección de sesgo con estaciones y casos de El Niño/La Niña | Carhuancho Rodriguez (2026) | 79 |
+| 19 | Precipitación concentrada de septiembre a abril en la cuenca del Río Santa | Hanchen-2025 | 2728 |
+
 ### Afirmaciones que se apoyan en los datos de la competencia (no en papers)
 | # | Afirmación | Fuente | Dónde |
 |---|---|---|---|
@@ -135,6 +186,82 @@ Las fichas completas están en `paper/fichas/` y el índice en `paper/INDICE.md`
 
 Sin respaldo académico (marcadas en los borradores): alertas de rancha de SENAMHI (fuente no académica, `equipo/borradores-D/01-usuarios-candidatos.md`); ventana fenológica de la papa en Áncash; cifra de pérdidas del proyecto (Biri 2026 solo cita una cifra secundaria de Etiopía); que el productor viva en la cuenca del Río Santa (la Cordillera Blanca sí viene de Kaggle). Los datos del reto (dominio, periodo, rangos) se citan de Kaggle Overview/Data, no de papers.
 Estado: verificado contra el texto completo el 4–5 dic 2026 (auditoría en SDD §18), salvo las líneas sin respaldo académico. Conversión página: Gilles = página del PDF + 278.
+
+---
+
+## D2. Coherencia metodológica
+
+Etiquetas: **[V]** verificado en texto completo o en los datos; **[T]** tesis de pregrado PUCP (documento académico, no indexado en Scopus/IEEE; se usa solo donde concuerda con los datos y con fuentes indexadas); **[A]** solo resumen leído (no se usa en entregables); **[S]** supuesto de diseño declarado.
+
+### 1. Cadena de decisiones
+
+| Eslabón | Afirmación | Respaldo | Estado |
+|---|---|---|---|
+| 1. Usuario y decisión | Productores de papa de los Andes peruanos aplican fungicida con calendario fijo (11–20 aplicaciones, intervalo semanal) y con información de vendedores; los sistemas de apoyo clásicos no se ajustan a su realidad | Perez et al., 2022 (PDF 2 y 9); Pérez Barrera et al., 2024 (pp. 12, 18–19, 22) | [V] (sierra central y La Libertad, no Áncash) |
+| 2. Contexto geográfico | La Cordillera Blanca y el Río Santa tienen agricultura de secano; la estación lluviosa va de mediados de sep.–oct. a mayo–junio | Klein et al., 2023 (p. 2); Hänchen et al., 2025 (p. 2728) | [V] |
+| 3. Peligro biológico | La rancha se modela con humedad prolongada (HR > 90 %) y temperatura; CARAH usa solo T y HR horarias, con exclusión por T media < 7 °C o > 27 °C | Wu et al., 2023 (p. 1477); Meno et al., 2023; Yuan et al., 2026 | [V] |
+| 4. Variable de salida | HR y T horarias a 3 km son las variables que exige la regla; viento y precipitación quedan fuera de la regla | Wu et al., 2023; Kaggle (Data) | [V] |
+| 5. Por qué hace falta alta resolución | Al interpolar GFS a la malla del WRF aparecen ≈ 16 veces menos inicios CARAH bajo 3 500 m que en el WRF; el riesgo se concentra bajo 4 000 m | `analisis_datos_carah.py`, `07-resultados-analisis-datos.json`; Khadka et al., 2022 (pp. 931, 940) | [V] propio; el WRF no son observaciones |
+| 6. Dificultad esperable en montaña | El error del modelo es mayor en la región montañosa central que en costa y Amazonía, con más error en los componentes del viento | Tesis de Carhuancho Rodriguez (2026), pp. 74 y 77 | [T] coherente con 5 |
+| 7. Eficiencia para uso en tiempo real | Un modelo ligero (13 MB; 0,08 s por día simulado) frente al WRF (2,3 GB; 386 s) | Tesis (2026), p. 75 | [T] antecedente; **no** se atribuye al modelo del equipo hasta medirlo |
+| 8. Limitaciones a declarar | Falta corrección de sesgo con estaciones; el entrenamiento no cubre otros años ni anomalías de El Niño/La Niña | Tesis (2026), p. 79; entrenamiento 18 feb–30 jun 2024 (Kaggle Data) | [T] coherente con los datos |
+| 9. Evaluación | Se mide por el desempeño en la decisión (inicios CARAH detectados, falsas alarmas, aciertos) además del error de HR/T | `analisis_datos_carah.py`; Nitha et al., 2025 (pp. 7, 10) para POD, FAR y CSI; Hazra y Padmanaban, 2023 (p. 315): una regla fija mejora con ajuste local | [V] método; el ajuste local de CARAH no es posible sin observaciones |
+
+### 2. Vacíos declarados
+- La regla CARAH no está validada para Áncash (Wu et al. 2023 es de China). Se presenta como regla externa y se declara.
+- No hay estudio de rancha en la Cordillera Blanca en Scopus ni IEEE (búsquedas del 5 dic 2026).
+- El WRF es la referencia del reto, no una observación; sin estaciones no se puede medir el error real.
+- Los datos de entrenamiento cubren febrero–junio; la demo de diciembre extrapola.
+
+### 3. Fuentes incorporadas el 5 dic 2026 (leídas en texto completo; todas en Scopus o IEEE Xplore, 2022–2026)
+| Eslabón | Fuente | DOI | Archivo en `paper/` |
+|---|---|---|---|
+| 1 (usuario y decisión) | Pérez Barrera et al. (2024) | 10.1080/27685241.2024.2385564 | `PerezBarrera_2024_NJAS_DSS-usability-Peru.pdf` |
+| 5 (por qué alta resolución) | Khadka et al. (2022) | 10.1175/JAMC-D-21-0091.1 | `Khadka_2022_JAMC_ERA5Land-HARv2-high-elevation.pdf` |
+| 3 y 9 (regla sin validar localmente) | Hazra y Padmanaban (2023) | 10.1109/IGARSS52108.2023.10282280 | `Hazra_2023_IGARSS_late-blight-spatiotemporal.pdf` |
+| 9 (evaluación) | Nitha et al. (2025) | 10.3390/atmos16040372 | `Nitha_2025_Atmosphere_NWP-rainfall-verification-Kerala.pdf` |
+
+Contexto: Perez et al. (2022) y Pérez Barrera et al. (2024) son de Andes peruanos fuera de Áncash; Klein et al. (2023) y Hänchen et al. (2025) son del Río Santa pero tratan clima, no rancha. Esa brecha sigue declarada.
+
+### 4. Regla de uso de la tesis
+La tesis se cita como Carhuancho Rodriguez (2026). Solo se usan afirmaciones [T] que (a) concuerdan con los datos de la competencia o con una fuente indexada y (b) llevan página. Se citan como tesis de pregrado, no como evidencia indexada.
+
+---
+
+## D3. Recomendaciones para los demás roles
+
+Cada recomendación indica de dónde sale. Fuentes en `paper/INDICE.md`; datos propios en `07-analisis-datos-competencia.md`. Lo que no tiene fuente va marcado como [S] (supuesto de diseño).
+
+### Rol A · Modelo (Álvaro)
+1. **Línea base que hay que superar.** Al interpolar GFS a la malla del WRF salen ≈ 16 veces menos inicios CARAH que en el WRF bajo 3 500 m (`analisis_datos_carah.py`). Si el modelo no mejora ese número, el producto no aporta frente a GFS interpolado.
+2. **Medir por la decisión, no solo por RMSE.** Reporta aciertos, fallos y falsas alarmas de los inicios CARAH, con POD, FAR y CSI (Nitha et al., 2025, p. 7).
+3. **Reportar por rango de altitud.** El error suele crecer en la montaña central (Carhuancho Rodriguez, 2026, pp. 74, 77) y los reanálisis fallan en procesos locales en terreno complejo (Khadka et al., 2022, p. 931). Separa errores bajo 3 500 m, entre 3 500 y 4 000 m y sobre 4 000 m; el riesgo de rancha se concentra bajo 4 000 m.
+4. **Cuidar la HR alta.** CARAH usa HR > 90 %; los reanálisis tienden a sobreestimar la HR (Khadka et al., 2022, p. 940). Revisa el sesgo del modelo cerca de ese umbral.
+5. **Declarar los límites del entrenamiento.** Solo cubre del 18 feb al 30 jun 2024 y tiene 13 vacíos; no incluye otros años ni anomalías de El Niño/La Niña (Carhuancho Rodriguez, 2026, p. 79). La demo de diciembre extrapola.
+6. **Medir tamaño y tiempo de inferencia de su propio modelo.** Las cifras de la tesis (13 MB; 0,08 s por día) no se pueden atribuir al tuyo sin medirlo.
+7. **Reportar el error por plazo.** La habilidad cae del día 1 al día 3 (Nitha et al., 2025, p. 10).
+
+### Rol B · Puente de datos (Giovanni)
+1. Entrega HR y T horarias continuas: CARAH tolera interrupciones de hasta 3 h y termina con más de 4 h (Wu et al., 2023, p. 1477); un vacío en la serie cambia el resultado.
+2. Convierte T de K a °C y recorta HR a 0–100 % antes de aplicar la regla (CARAH trabaja en °C).
+3. Usa la misma malla y orden de filas que el reto (X con fila 0 al norte; Y y DEM con fila 0 al sur).
+4. Usa el mismo modelo de Kaggle en el producto (Bases 7d).
+
+### Rol C · Producto (Santiago)
+1. **La salida es una decisión.** "¿Aplicar fungicida en los próximos días?" con semáforo, no mapas de HR. Los agricultores deciden por experiencia y aplican de menos o de más (Pérez Barrera et al., 2024, p. 22).
+2. **Diseñar para baja alfabetización.** El analfabetismo, sobre todo en mayores de 50, limita las herramientas (Pérez Barrera et al., 2024, p. 18); usa íconos, colores y mensajes muy cortos.
+3. **No asumir uso avanzado del celular.** Lo usan sobre todo para llamadas (Pérez Barrera et al., 2024, p. 19); la versión digital se entendió mejor que la de tarjeta. Diseña una pantalla simple y un mensaje corto.
+4. **Variables de usuario.** La herramienta evaluada combina resistencia del cultivar, días de lluvia y fecha de la última aplicación (Pérez Barrera et al., 2024, p. 18). Para tu pantalla, pedir variedad y fecha de la última aplicación es [S]; es difícil de combinar para algunos usuarios, así que pruébalo con pocas opciones.
+5. **Mostrar la limitación.** El modelo no predice lluvia y CARAH no está validada en Áncash; dilo en la pantalla. Una regla fija mejora con ajuste local (Hazra y Padmanaban, 2023, p. 315).
+6. **Zona de uso.** El riesgo se concentra bajo 4 000 m; sobre ese nivel no hay riesgo CARAH por frío (T media < 7 °C).
+7. **Época de la demo.** En diciembre ya es época de lluvias (Klein et al., 2023, p. 2; Hänchen et al., 2025, p. 2728).
+
+### Todos · Qué no afirmar
+- No digas que hay estudios de rancha en la Cordillera Blanca: no los encontré en Scopus ni IEEE.
+- No presentes el WRF como observación ni el error medido contra WRF como error real.
+- No uses cifras de pérdidas de cultivo sin fuente verificada.
+- No cites la tesis como evidencia indexada; es una tesis de pregrado PUCP.
+- Kaggle pide citar el artículo de datos publicado si se usan los datos fuera de la competencia.
 
 ---
 
@@ -208,7 +335,7 @@ Otras medidas (todo el dominio): error medio absoluto del GFS interpolado frente
 ### 2. ¿Para quién es y qué problema le resuelve?
 Para el productor de papa de la Cordillera Blanca (Áncash), la zona que cubre el modelo del reto (Kaggle, Overview). Hoy decide cuándo proteger su cultivo de la rancha (*Phytophthora infestans*) sin datos de humedad y temperatura a escala de su valle: el manejo convencional es la aplicación profiláctica semanal de fungicida (Meno et al., 2023, p. 1) o la reacción cuando los síntomas ya son visibles, lo que hace reactivos a los sistemas basados en imágenes (Touati et al., 2026, p. 1). El pronóstico global entrega una sola cifra por celda de ~27 km (*El reto*), y en montaña la topografía compleja y el clima vertical dificultan el monitoreo (Wu et al., 2023, p. 1476); estimar la humedad desde una estación base la subestima en condiciones húmedas porque la estación no representa al campo (Wu et al., 2023, p. 1479).
 
-Con el producto, cada mañana ve para su zona cuántas horas de las próximas 24 y 48 h cumplen la condición de infección de la regla CARAH (periodo húmedo continuo con HR > 90 % y temperatura media entre 7 y 27 °C; Wu et al., 2023, p. 1477) y decide si revisa el cultivo o programa una aplicación preventiva. La decisión es accionable con el cultivo ya sembrado, a diferencia de los pronósticos de helada o granizo, que son menos accionables porque hay pocas formas de mitigarlos (Gilles et al., 2023, p. 285, Altiplano boliviano).
+En el Perú, los agricultores encuestados en Pasco y Junín aplican cerca de una vez por semana, con 11–20 aplicaciones por temporada en Paucartambo (Perez et al., 2022, PDF p. 9), y se informan sobre todo con vendedores de agroquímicos o por experiencia (p. 1); no son datos de Áncash. Con el producto, cada mañana ve para su zona cuántas horas de las próximas 24 y 48 h cumplen la condición de infección de la regla CARAH (periodo húmedo continuo con HR > 90 % y temperatura media entre 7 y 27 °C; Wu et al., 2023, p. 1477) y decide si revisa el cultivo o programa una aplicación preventiva. La decisión es accionable con el cultivo ya sembrado, a diferencia de los pronósticos de helada o granizo, que son menos accionables porque hay pocas formas de mitigarlos (Gilles et al., 2023, p. 285, Altiplano boliviano). En La Libertad y Pasco el promedio es de 15 aplicaciones por campaña y la decisión se toma por experiencia, con sobre o sub-aplicación (Pérez Barrera et al., 2024, pp. 12, 22); además, el analfabetismo y el uso del celular casi solo para llamadas obligan a una salida muy simple (pp. 18–19).
 
 ### 3. ¿Cuál es la propuesta de valor del producto?
 Pasar de aplicar por calendario o por síntomas a decidir según el riesgo de infección de su propio valle, con 3 km de resolución en vez de 27 km. Cuantificación (análisis propio con `train.npz`, ver `07-analisis-datos-competencia.md`): bajo 3 500 m, el WRF contiene 0,082 inicios de infección leve CARAH por píxel-día y el GFS interpolado solo 0,005 (≈ 16 veces menos); sobre 4 000 m domina el frío (T media < 7 °C) y la regla casi no marca riesgo. Tiempo de inferencia 24 h: [COMPLETAR por Rol A/B]. Es un contraste contra el WRF, no contra el campo. No se promete un ahorro de fungicida: ninguna fuente verificada lo mide en los Andes peruanos.
@@ -229,6 +356,8 @@ Una app de clima común muestra temperatura y humedad; este producto traduce los
 - **Sin precipitación ni mojado de hoja:** el modelo no los predice; la rancha también depende del inóculo, que los pronósticos suelen suponer constante (Meno et al., 2023, p. 1).
 - **Alerta de baja frecuencia:** en los datos, los inicios CARAH son raros (≈ 8 % de los píxeles-día bajo 3 500 m y menos en altura); se reporta la detección de episodios y no solo el error medio.
 - **Humedad relativa incierta:** con umbral de 90 %, un error pequeño cambia la alerta (Chen y Luo, 2025, p. 7). Error propio del modelo en HR: [COMPLETAR por Rol A]. Zonas y horas donde el modelo es menos fiable: [COMPLETAR por Rol A con su validación].
+- **Regla sin validar localmente:** una regla fija de rancha mejoró de 55 % a 77 % de exactitud al ajustarse con datos de campo en la India (Hazra y Padmanaban, 2023, p. 315); sin observaciones en Áncash no podemos ajustar CARAH.
+- **Evidencia local limitada:** las fuentes sobre manejo de rancha en el Perú son de la sierra central, no de Áncash (Perez et al., 2022); la lluvia de la cuenca del Río Santa se concentra de septiembre a abril (Hänchen et al., 2025, p. 2728). Ninguna fuente verificada valida CARAH en la Cordillera Blanca.
 - **Regla no validada en los Andes:** CARAH se evaluó en Wuxi, Chongqing (139–2797 m; Wu et al., 2023, p. 1476). No hay estudio verificado en el Perú; las alertas no son diagnóstico ni dosis.
 - **Sin usuarios reales:** no se pudo entrevistar a productores; la decisión se fundamenta en literatura (Meno 2023; Wu 2023; Gilles 2023).
 - **Próximos pasos:** calibrar umbral y margen con estaciones de SENAMHI/INIA; añadir humedad de hoja y precipitación de otra fuente en el producto; pronóstico probabilístico por conjuntos: en Chongqing, los cuantiles máximos del pronóstico por conjuntos superaron al pronóstico de control y mejoraron el índice TS del momento de infección en 92.7 % a 1–3 días y 34.6 % a 4–10 días frente al control (Chen y Luo, 2025, p. 1); mensajes en quechua y español.

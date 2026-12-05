@@ -4,7 +4,6 @@
 - **Base:** IEEE Xplore · **PDF:** `../Touati_2026_CyMaEn_EWS-potato-blight-weather.pdf`
 - **RQ:** RQ1
 - **Utilidad:** Contraste con detección por imágenes; datos no andinos
-- **Riesgo de solape con la tesis de Carhuancho:** ninguno (no trata de downscaling)
 - **Verificación:** texto completo leído el 4 dic 2026
 
 ## Hallazgos con página

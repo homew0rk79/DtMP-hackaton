@@ -17,6 +17,21 @@
 | 13 | Aplicación de fungicida sin sistema de apoyo a la decisión (Etiopía) | Biri-2026 | 1 |
 | 14 | Duración mínima de periodo húmedo para infección leve según T media (16,5 h a 7 °C; 10,75 h desde 15 °C) | Wu-2023 (Tabla 2) | 1477 |
 
+| 15 | Agricultores peruanos (Pasco, Junín): 11–20 aplicaciones, intervalo ≈ 1 semana (Paucartambo) | Perez-2022 | PDF 9 |
+| 16 | Información de vendedores o experiencia; primera aplicación por calendario | Perez-2022 | PDF 1 y 9 |
+| 17 | Pérdida potencial > 50 % si no usaran fungicidas (percepción) | Perez-2022 | PDF 9 |
+| 18 | SAD tradicionales no apropiados para agricultores de pocos recursos | Perez-2022 | PDF 2 |
+| 20 | En el Río Santa la agricultura es predominantemente de secano; la estación lluviosa va de mediados de sep.–oct. a mayo–junio y las lluvias de fin de seca marcan el inicio de siembra | Klein-2023 | 2 |
+| 21 | Los agricultores peruanos aplican en promedio 15 veces por campaña (3–20) y deciden por experiencia, con sobre o sub-aplicación | PerezBarrera-2024 | 12, 22 |
+| 22 | El analfabetismo (sobre todo > 50 años) limita el uso de herramientas; el celular se usa sobre todo para llamadas | PerezBarrera-2024 | 18–19 |
+| 23 | Los reanálisis sobreestiman levemente la HR y no reproducen procesos locales en terreno complejo; se recomienda downscaling | Khadka-2022 | 931, 940 |
+| 24 | Una regla fija de rancha mejoró de 55 % a 77 % de exactitud con ajuste local (India) | Hazra-2023 | 315 |
+| 25 | Verificación de eventos con tabla de contingencia (POD, FAR, CSI); la habilidad cae del día 1 al día 3 | Nitha-2025 | 7, 10 |
+| T1 | Error mayor en la región montañosa central que en costa y Amazonía | Carhuancho Rodriguez (2026), tesis PUCP | 74, 77 |
+| T2 | Modelo ligero (13 MB; 0,08 s/día) frente a WRF (2,3 GB; 386 s); antecedente, no medición propia | Carhuancho Rodriguez (2026) | 75 |
+| T3 | Falta corrección de sesgo con estaciones y casos de El Niño/La Niña | Carhuancho Rodriguez (2026) | 79 |
+| 19 | Precipitación concentrada de septiembre a abril en la cuenca del Río Santa | Hanchen-2025 | 2728 |
+
 ## Afirmaciones que se apoyan en los datos de la competencia (no en papers)
 | # | Afirmación | Fuente | Dónde |
 |---|---|---|---|

@@ -4,7 +4,6 @@
 - **Base:** Scopus · **PDF:** `../Gilles_2023_ClimDev_Altiplano-forecasts.pdf`
 - **RQ:** RQ3
 - **Utilidad:** Contexto andino y elección de decisión accionable; país distinto (Bolivia)
-- **Riesgo de solape con la tesis de Carhuancho:** ninguno (no trata de downscaling)
 - **Verificación:** texto completo leído el 4 dic 2026
 
 ## Hallazgos con página

@@ -4,7 +4,6 @@
 - **Base:** Scopus · **PDF:** `../ChenLuo_2025_MetApps_CARAH-ensemble.pdf`
 - **RQ:** RQ2, RQ4
 - **Utilidad:** Justifica mostrar riesgo con margen y un próximo paso probabilístico
-- **Riesgo de solape con la tesis de Carhuancho:** ninguno (no trata de downscaling)
 - **Verificación:** texto completo leído el 4 dic 2026
 
 ## Hallazgos con página
