@@ -18,7 +18,7 @@ Regla: no citar nada de esta tabla en el REPORTE sin verificar DOI y página.
 ### RQ1/RQ4 · ¿Bastan temperatura y humedad relativa para alertar rancha?
 - Wu et al. 2023, *Fungal Biology* 127(12):1475–1483. Resumen: estima T y HR en terreno montañoso con monitoreo limitado y evalúa el pronóstico de ciclos de infección con reglas CARAH; falsas alarmas 8.8 % y omisiones 4.6 %; error medio de HR estimada 8.0 % (MAE); más falsas alarmas en aire seco y omisiones en condiciones húmedas.
 - Luo et al. 2024, *Chinese J. Agrometeorology* 45(9):984–997. Resumen: simula riesgo de infección con CARAH usando T y HR horarias; FP 12.5 %, FN 18.5 %, TS 0.73.
-- Chen y Luo 2025, *Meteorological Applications* 32(6):e70141. Resumen: sistema de pronóstico a 1–10 días basado en CARAH y en pronóstico en rejilla de T y HR; los errores crecen con el plazo; propone conjuntos (ensemble) para cuantificar incertidumbre.
+- Chen y Luo 2025, *Meteorological Applications* 32:e70141. Resumen: sistema de pronóstico a 1–10 días basado en CARAH y en pronóstico en rejilla de T y HR; los errores crecen con el plazo; propone conjuntos (ensemble) para cuantificar incertidumbre.
 - Lectura: el esquema CARAH opera con T y HR horarias. Esto respalda que un modelo que solo estima T y HR (el nuestro) puede alimentar una alerta de infección. Corrige mi duda anterior de que faltaba precipitación. Pendiente: confirmar en texto completo que CARAH no requiere precipitación.
 - Contraejemplos (usan precipitación/otros): Biri et al. 2026 (Etiopía; días de lluvia y T mínima), Zhong et al. 2026 (Chongqing; precipitación con mayor relación gris), Joshi et al. 2026 (viento, radiación, precipitación). Son modelos estadísticos/ML, no reglas tipo CARAH.
 

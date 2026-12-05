@@ -1,8 +1,65 @@
 # SDD · Investigación de usuario y evidencia (Rol D) — Debí Tirar Más Prompts
 
-Versión: 0.1 (borrador para debate) · Fecha: 4 dic 2026 · Dueño: Jorge Chamorro (Rol D)
+Versión: 1.0 (reejecutable; ver §0) · Fecha: 5 dic 2026 (historial: 0.1 el 4 dic) · Dueño: Jorge Chamorro (Rol D)
 Zona de trabajo: `D:\hack-ai\DtMP-hackaton\product` · Papers: `product\paper`
-**Regla absoluta: nunca se hace commit ni push.** Todo archivo nuevo es `.md` (los PDFs descargados son la única excepción, dentro de `product\paper`).
+**Regla absoluta: nunca se hace commit ni push.** Los archivos nuevos son `.md`; excepciones: los PDF descargados (en `product\paper`) y `analisis_datos_carah.py` con su `.json` de resultados.
+
+---
+
+## 0. Procedimiento de reejecución (v1.0 · 5 dic 2026) — leer esto primero
+
+Esta sección manda sobre las secciones 1–13 (histórico del diseño) cuando se contradicen. Con ella se puede rehacer todo el trabajo del Rol D sin más contexto.
+
+### 0.1 Alcance y reglas fijas
+- Solo tareas del Rol D: usuario y decisión con árbol de problemas (causas y efectos), `REPORTE_PRODUCTO.md` (preguntas 2, 3, 4, 6; 1 y 5 solo como estructura), README, guion del video (≤ 5 min). Fuera: modelo, app, Kaggle, contactar personas, formulario (lo envía Jorge el 8 dic por la mañana).
+- Nunca commit ni push. No se modifican archivos fuera de `product/`. Los PDF no se suben al repo público (derechos); están excluidos en `.git/info/exclude`.
+- Todo texto en español neutro, directo, sin relleno. Preguntar a Jorge cuando una decisión cambie el producto.
+- Toda afirmación se respalda con una de tres fuentes: (a) un PDF de `paper/` de Scopus o IEEE, 2022–2027, con página de la revista; (b) la página de Kaggle (Overview o Data) o los archivos de `D:\hack-ai\Data`, o `D:\hack-ai\organizacion`; (c) un cálculo reproducible con `analisis_datos_carah.py`. Si no hay ninguna, se marca [S] (supuesto) y no se presenta como hecho. Etiquetas: [V] verificado en texto completo; [A] solo resumen (no se usa en entregables); [S] supuesto.
+
+### 0.2 Decisiones tomadas (no reabrir sin dato nuevo)
+| Id | Decisión | Respaldo |
+|---|---|---|
+| D1 | Usuario: productor de papa de la Cordillera Blanca (Áncash); decisión diaria a 24–48 h: revisar el cultivo o programar fungicida preventivo contra la rancha | Zona: Kaggle Overview/Data. Decisión: Meno 2023 p. 1; Touati 2026 p. 1; Biri 2026 p. 1. Que viva en la cuenca del Río Santa: [S] |
+| D2 | Regla de riesgo: CARAH (HR > 90 %, T media del periodo 7–27 °C, interrupción ≤ 3 h, duración mínima Tabla 2) | Wu 2023 p. 1477 |
+| D3 | Mostrar nivel estricto (HR > 90 %) y nivel con margen | Chen y Luo 2025 p. 7 (error de HR); margen a calibrar con el error del modelo |
+| D4 | Rancha en lugar de heladas (la helada es el ejemplo del repo) | Gilles 2023 p. 285 (los pronósticos de eventos severos son menos accionables con el cultivo sembrado); originalidad |
+| D5 | No se promete ahorro de fungicida, dosis ni diagnóstico | ninguna fuente verificada lo mide en los Andes peruanos |
+| D6 | Fuentes finales: Wu 2023, Chen y Luo 2025, Gilles 2023, Meno 2023, Yuan 2026, Touati 2026, Biri 2026. Retiradas: Hänchen 2025, Diallo 2026 (en `_to_delete/`) | `paper/INDICE.md`, `paper/fichas/` |
+| D7 | La cifra de impacto del demo es el contraste WRF vs GFS interpolado con CARAH (análisis propio) | `07-analisis-datos-competencia.md` |
+
+### 0.3 Entradas
+- `D:\hack-ai\Data\{train,test,static}.npz` y `sample_submission.csv`; Kaggle: https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/overview y `/data` (requiere navegador; WebFetch solo devuelve metadatos).
+- `D:\hack-ai\organizacion\` (El reto, Bases v1.2, guía de Kaggle) y `DtMP-hackaton\{README.md, REPORTE_PRODUCTO.md, app/}`.
+- `paper/*.pdf`: descargas manuales con el proxy institucional (Scopus: scopus.pucp.elogim.com; IEEE: ieeexplore.pucp.elogim.com). Wiley, Taylor & Francis y ScienceDirect piden captcha: no se sortea; Jorge descarga.
+
+### 0.4 Pasos (orden)
+1. **Datos:** `python analisis_datos_carah.py ..\..\Data 1 > 07-resultados-analisis-datos.json` (segundos). Revisar que formas y rangos coincidan con Kaggle Data.
+2. **Fuentes:** leer cada PDF con `pdftotext`, anotar hallazgo y página de la revista en `paper/fichas/<Autor>-<año>.md`; actualizar `paper/INDICE.md` y `06-matriz-afirmaciones.md` (afirmación → ficha → página).
+3. **Árbol y diseño:** `02-arbol-problema-usuario.md` (usuario, decisión, coherencia con datos, causas, efectos, riesgos, referencias APA 7).
+4. **Borradores:** `03` (reporte), `04` (README), `05` (guion con tiempos, ≤ 5:00).
+5. **Auditoría:** para cada cita de 03 y 05, buscar la frase en el PDF y confirmar página; quitar lo no respaldado. Registrar en el SDD (secciones 17–20 son el modelo).
+6. **Cuando el equipo entregue el modelo:** correr el mismo script sobre las predicciones de validación (últimas dos semanas de junio), llenar los [COMPLETAR] de 03, 04 y 05 con sus cifras reales y repetir la auditoría.
+
+### 0.5 Criterios de aceptación (estado al 5 dic 10:50)
+| Criterio | Estado |
+|---|---|
+| Usuario y decisión definidos con árbol de causas y efectos | Cumplido (`02`) |
+| Afirmaciones con fuente, página y coherencia con los datos | Cumplido (`06`, `07`, sección 18) |
+| Preguntas 2, 3, 4 y 6 del reporte redactadas; 5 redactada; 1 como estructura | Cumplido; cifras del modelo = [COMPLETAR] (equipo) |
+| README y guion del video (≤ 5 min, 4:45 con cierre) | Borrador listo; [COMPLETAR] de integrantes, link, instalación |
+| Sin commit ni push; PDF fuera del índice de git | Cumplido |
+| Fuentes sin aportar retiradas | Cumplido (D6) |
+
+### 0.6 Afirmaciones de secciones anteriores que quedan sin vigencia
+- "Umbral de rancha T 15–21 °C y HR > 90 % según INIA" y "SENAMHI ya publica alertas de rancha": fuentes no académicas; no se usan. El umbral vigente es CARAH (Wu 2023).
+- "La demo es en época de lluvias": [S]; los datos de entrenamiento cubren feb–jun 2024 (Kaggle Data) y no hay datos de sep–ene; el demo con GFS actual extrapola y se declara.
+- "Se usa la tesis de Carhuancho": solo se cita como fuente de los datos (Kaggle). No se usa su contenido de modelo.
+
+### 0.65 Documento central
+`00-ROL-D-DOCUMENTO-CENTRAL.md` reúne tareas del equipo, usuario, fuentes, datos, reporte, README y guion. Se genera con `python build_documento_central.py` después de cambiar cualquier archivo fuente (02–07).
+
+### 0.7 Pendientes que no dependen del Rol D
+Pesos y métricas del modelo, instalación, link del video, nombres de integrantes, envío del formulario.
 
 ---
 
@@ -191,3 +248,29 @@ Cada ficha incluye: referencia APA 7, DOI, base donde se halló, hallazgo clave 
 - Pendiente: cifras [COMPLETAR] de Rol A/B/C; sacar `paper/` y `_to_delete/` del índice de git; envío del formulario (8 dic, Jorge).
 - 5 dic 00:30: añadida pregunta 5 (flujo, del código de `app/`) y plantilla de la 1 (sin datos inventados) en `03-borrador-REPORTE_PRODUCTO.md`.
 - 5 dic 00:35: PDF de paper/ y _to_delete/ sacados del índice de git (git restore --staged) y excluidos localmente en .git/info/exclude; sin commit ni push. Los .md y fichas siguen sin versionar.
+
+## 18. Auditoría final de citas (5 dic 2026, 10:00)
+- Verificado contra los PDF: Wu (p. 1475–1479), Chen y Luo (p. 1, 7), Gilles (p. 285), Meno (p. 1), Touati (p. 1), Yuan (p. 3–4), Biri (p. 1–2).
+- Corregido: lista de autores de Yuan 2026 (faltaban He y Liu) y de Wu 2023; Chen y Luo sin número de fascículo (el PDF solo dice 32:e70141).
+- Quitada la frase de nubes/niebla/pendiente (Wu no la dice) y la afirmación sobre alertas de SENAMHI (sin fuente académica); el video ya no afirma que 'el clima cambia cada pocos km'.
+- Siguen como [S] (no académicos): ubicación Río Santa/Cordillera Blanca, ventana fenológica en diciembre.
+
+## 19. Datos de la competencia leídos en Kaggle (5 dic 2026, 10:10)
+- Fuente: Kaggle, pestañas Overview y Data. Dominio WRF: Cordillera Blanca, Áncash (lat −10,26 a −8,40; lon −78,03 a −77,10); objetivo = WRF v4.5 de AIRE-ANDINO; entrenamiento 18 feb–30 jun 2024; prueba 2 jul–4 ago 2024; T 272–296 K, HR 17–100 %.
+- Efectos en el diseño: la zona de usuario pasa de [S] a [V] (Cordillera Blanca); solo 'cuenca del Río Santa' queda [S]. Nuevas limitaciones: el modelo imita a WRF y no ve sep–ene (el demo de diciembre extrapola); la regla CARAH casi no usa el límite de 27 °C.
+- El video abre con el contraste de 20 °C valle–nevado de Kaggle Overview.
+
+## 20. Datos locales en `D:\hack-ai\Data` y prueba de coherencia (5 dic 2026, 10:40)
+- Se abrieron `train.npz`, `test.npz` y `static.npz`; las formas y rangos coinciden con Kaggle Data (2935×17×13×4; 2935×70×35×4; DEM 115–5782 m).
+- Nuevo entregable `07-analisis-datos-competencia.md` + `analisis_datos_carah.py` + `07-resultados-analisis-datos.json`: aplica la Tabla 2 de Wu (2023, p. 1477) al WRF y al GFS interpolado. Resultado: ≈ 16 veces menos inicios de infección leve en el GFS bajo 3 500 m; riesgo CARAH casi nulo sobre 4 000 m por frío; episodios raros.
+- Criterio de coherencia (SDD): cada afirmación sobre los datos se respalda con el cálculo reproducible o con Kaggle; las afirmaciones sobre la enfermedad, con los PDF de `paper/`.
+- Límites: el WRF no es observación; periodo feb–jun; el análisis no valida el modelo del equipo. Tarea para Rol A/B: repetir el cálculo con las predicciones del modelo en la validación (últimas dos semanas de junio).
+
+## 21. Cierre de pendientes del SDD §0.5 (5 dic 2026, 10:05)
+- Guion del video: 267 palabras habladas (~2 min) más demo en vivo; cabe en ≤ 5:00 (tabla hasta 4:45).
+- Matriz `06`: añadidas Tabla 2 de Wu (p. 1477) y cinco afirmaciones respaldadas por datos de la competencia (D1–D5).
+- Gilles: página de la revista = página del PDF + 278 (p. 280 resumen; p. 285 acciones).
+- Pendientes ajenos al Rol D: ver §0.7.
+
+## 22. Documento único del usuario (5 dic 2026, 10:10)
+- Creado `08-usuario.md`: quién es el usuario, decisión, problema, datos y límites en un solo archivo, con fuentes. Si cambia algún dato, actualizar `02` y luego `08`.
