@@ -1,0 +1,42 @@
+# Reporte del producto · Debí Tirar Más Prompts — BORRADOR de Rol D (preguntas 1, 2, 3, 4, 5 y 6)
+
+> La pregunta 1 es de Rol A/B/C: aquí solo hay una estructura con campos vacíos, sin datos inventados. La 5 está redactada con el código de `app/` y se ajusta cuando haya modelo. Las cifras marcadas [COMPLETAR] las aporta el equipo. Cada cita está respaldada por un PDF en `product/paper/` (ver `02-arbol-problema-usuario.md`). No hubo contacto con usuarios reales; se declara en la pregunta 6.
+
+## 1. ¿Qué modelo o arquitectura usaron? (estructura; datos de Rol A/B/C)
+[COMPLETAR por Rol A/B: arquitectura, entradas (ventana t-2..t del GFS de 17×13 con RH, T, U, V, relieve y variables extra), función de pérdida y corte temporal de validación. Ningún dato se escribe hasta que exista el modelo; el repo aún no tiene pesos.]
+
+| | |
+|---|---|
+| Arquitectura | [COMPLETAR] |
+| Parámetros / tamaño de los pesos | [COMPLETAR] |
+| Score en el leaderboard público | [COMPLETAR] |
+| Score en tu validación local | [COMPLETAR] |
+| Tiempo de inferencia (24 horas de pronóstico) y hardware | [COMPLETAR] |
+
+## 2. ¿Para quién es y qué problema le resuelve?
+Para el productor de papa de la cuenca del Río Santa (Cordillera Blanca). Hoy decide cuándo proteger su cultivo de la rancha (*Phytophthora infestans*) sin datos de humedad y temperatura a escala de su valle: el manejo convencional es la aplicación profiláctica semanal de fungicida (Meno et al., 2023, p. 1) o la reacción cuando los síntomas ya son visibles, lo que hace reactivos a los sistemas basados en imágenes (Touati et al., 2026, p. 1). El pronóstico global entrega una sola cifra por celda de ~27 km (*El reto*), y en montaña la humedad cambia con nubes, niebla y pendiente, de modo que estimarla desde una estación lejana produce omisiones y falsas alarmas (Wu et al., 2023, p. 1479).
+
+Con el producto, cada mañana ve para su zona cuántas horas de las próximas 24 y 48 h cumplen la condición de infección de la regla CARAH (periodo húmedo continuo con HR > 90 % y temperatura media entre 7 y 27 °C; Wu et al., 2023, p. 1477) y decide si revisa el cultivo o programa una aplicación preventiva. La decisión es accionable con el cultivo ya sembrado, a diferencia de los pronósticos de helada o granizo, que son menos accionables porque hay pocas formas de mitigarlos (Gilles et al., 2023, p. 285, Altiplano boliviano).
+
+## 3. ¿Cuál es la propuesta de valor del producto?
+Pasar de aplicar por calendario o por síntomas a decidir según el riesgo de infección de su propio valle, con 3 km de resolución en vez de 27 km. Cuantificación disponible: [COMPLETAR: horas favorables por zona en la demo, resolución 3 km vs 27 km, tiempo de inferencia 24 h]. No se promete un ahorro de fungicida: ninguna fuente verificada lo mide en los Andes peruanos.
+
+## 4. ¿Por qué tu producto es diferente a algo usual?
+Una app de clima común muestra temperatura y humedad; este producto traduce los mapas del modelo en una decisión con una regla publicada y transparente (CARAH, Wu et al., 2023, p. 1477) y no en un mapa que el productor debe interpretar. Además trata la incertidumbre: en un pronóstico operativo de 2.5 km el error medio de la humedad fue de 10.6 % a 21.7 % (Chen y Luo, 2025, p. 7), por lo que el producto muestra un nivel estricto (HR > 90 %) y uno con margen, en lugar de una certeza. Respecto a lo que ya existe, SENAMHI emite alertas de rancha basadas en temperatura, precipitación y humedad (boletines citados en `equipo/borradores-D/01-usuarios-candidatos.md`; fuente no académica, revisar antes de afirmar en el video). La diferencia propuesta es la escala de 3 km por valle y que el cálculo sale del modelo de downscaling del equipo.
+
+## 5. ¿Cómo usa el producto la salida de tu modelo?
+1. **Entrada:** `app/gfs_forecast.py` descarga el pronóstico GFS vigente de Open-Meteo (HR, T, U, V; grilla de 17×13 puntos, ~27 km, horario) y lo guarda en caché, porque el plan gratuito limita las llamadas y el GFS se actualiza 4 veces al día (*El reto*; docstring de `gfs_forecast.py`).
+2. **Modelo:** las ventanas t-2..t pasan por el mismo modelo del Kaggle (regla 7d de las bases) y salen mapas de 70×35 (3 km) de HR, T, U y V.
+3. **Regla de riesgo:** el producto calcula, por píxel y para las próximas 24 y 48 h, los periodos continuos con HR > 90 % (se permiten interrupciones de hasta 3 h) y temperatura media entre 7 y 27 °C, según CARAH (Wu et al., 2023, p. 1477). Solo usa T y HR horarias, que son salidas del modelo. Se muestran dos niveles, estricto (HR > 90 %) y con margen, por la incertidumbre de HR (Chen y Luo, 2025, p. 7).
+4. **Salida:** un mapa del valle con las horas favorables a la rancha y un mensaje corto para decidir si revisar el cultivo o aplicar de forma preventiva.
+5. **Herramientas alrededor:** [COMPLETAR por Rol B/C: interfaz, mapa, LLM o traducción si se usan, y qué aporta cada una]. No se agrega precipitación ni humedad de hoja: el modelo no las predice (ver pregunta 6).
+
+## 6. Limitaciones y próximos pasos
+- **Sin precipitación ni mojado de hoja:** el modelo no los predice; la rancha también depende del inóculo, que los pronósticos suelen suponer constante (Meno et al., 2023, p. 1).
+- **Humedad relativa incierta:** con umbral de 90 %, un error pequeño cambia la alerta (Chen y Luo, 2025, p. 7). Error propio del modelo en HR: [COMPLETAR por Rol A]. Zonas y horas donde el modelo es menos fiable: [COMPLETAR por Rol A con su validación].
+- **Regla no validada en los Andes:** CARAH se evaluó en Wuxi, Chongqing (139–2797 m; Wu et al., 2023, p. 1476). No hay estudio verificado en el Perú; las alertas no son diagnóstico ni dosis.
+- **Sin usuarios reales:** no se pudo entrevistar a productores; la decisión se fundamenta en literatura (Meno 2023; Wu 2023; Gilles 2023).
+- **Próximos pasos:** calibrar umbral y margen con estaciones de SENAMHI/INIA; añadir humedad de hoja y precipitación de otra fuente en el producto; pronóstico probabilístico por conjuntos: en Chongqing, el pronóstico por cuantiles de conjunto mejoró el índice TS del momento de infección en 92.7 % a 1–3 días y 34.6 % a 4–10 días frente al control (Chen y Luo, 2025, p. 1); mensajes en quechua y español.
+
+### Referencias (APA 7)
+Ver sección 6 de `02-arbol-problema-usuario.md` y las fichas en `paper/fichas/` (páginas de la revista en cada ficha).
