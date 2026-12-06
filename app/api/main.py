@@ -13,8 +13,9 @@ Uso (desde la raíz del repositorio, con el venv activo):
     uvicorn app.api.main:app --reload
     abre http://127.0.0.1:8000/docs
 """
+import json
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -22,11 +23,18 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from app.scripts.rancha import UMBRAL_HR, UMBRAL_HR_MARGEN, evaluar
+
+# ---------------------------------------------------------------------------
+# Rutas (relativas a la raíz del repo, funcione desde donde se lance)
+# ---------------------------------------------------------------------------
 RAIZ = Path(__file__).resolve().parents[2]            # app/api/main.py -> raíz
 STATIC_PATH = RAIZ / "data" / "static.npz"
 PRED_PATH = RAIZ / "app" / "salidas" / "prediccion.npz"
 FRONT_DIST = RAIZ / "app" / "frontend" / "dist"       # React compilado (npm run build)
+ZONAS_PATH = RAIZ / "app" / "zonas.json"             # comunidades: nombre, lat, lon
 
+# Variables: índice en la última dimensión de Y y unidad para mostrar
 VARIABLES = {
     "RH": {"idx": 0, "unidad": "%", "nombre": "Humedad relativa"},
     "T": {"idx": 1, "unidad": "°C", "nombre": "Temperatura"},
@@ -117,13 +125,15 @@ def validar_var(var: str) -> str:
 # ---------------------------------------------------------------------------
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    cargar_static(app)        
-    cargar_prediccion(app)    
+    cargar_static(app)
+    cargar_prediccion(app)
+    cargar_zonas(app)
     yield
 
 
 app = FastAPI(title="Hackathon IA PUCP · API de pronóstico a 3 km", version="0.1.0", lifespan=lifespan)
 
+# Solo para desarrollo, si el frontend corre en otro puerto sin el proxy de Vite
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -219,6 +229,94 @@ def heladas(umbral_c: float = UMBRAL_HELADA_C):
         },
         "tmin": a_json(tmin),
         "helada": helada.astype(int).tolist(),
+    }
+
+
+
+# ---------------------------------------------------------------------------
+# Rancha (regla CARAH) por zona
+# ---------------------------------------------------------------------------
+MENSAJES = {
+    "rojo": "Riesgo de rancha. Revisa tu cultivo o considera una aplicación preventiva.",
+    "amarillo": "Posible riesgo de rancha. Vigila tu cultivo.",
+    "verde": "Sin riesgo de rancha.",
+}
+MOTIVOS = {
+    "frio": "Hace mucho frío para la rancha.",
+    "calor": "Hace mucho calor para la rancha.",
+    "seco": "El aire está seco.",
+    "corto": "La humedad no dura lo suficiente.",
+}
+
+
+def cargar_zonas(app: FastAPI):
+    """Lee app/zonas.json y guarda el píxel y la altitud del modelo de cada comunidad."""
+    app.state.zonas = {}
+    if not ZONAS_PATH.exists():
+        return
+    for z in json.loads(ZONAS_PATH.read_text(encoding="utf-8")):
+        try:
+            i, j = pixel_mas_cercano(app, z["lat"], z["lon"])
+        except HTTPException:
+            print(f"Aviso: {z['nombre']} está fuera del dominio del modelo; se omite.")
+            continue
+        app.state.zonas[z["nombre"]] = {**z, "fila": i, "col": j,
+                                        "altitud_m": round(float(app.state.dem[i, j]))}
+
+
+def horas_futuras_continuas(times):
+    """Índices [k0, k1): desde la hora actual (UTC) hasta el primer hueco en la serie."""
+    ahora = datetime.now(timezone.utc).strftime("%Y%m%d%H")
+    k0 = next((k for k, t in enumerate(times) if t >= ahora), len(times))
+    k1 = k0 + 1
+    while k1 < len(times):
+        salto = datetime.strptime(times[k1], "%Y%m%d%H") - datetime.strptime(times[k1 - 1], "%Y%m%d%H")
+        if salto > timedelta(hours=1):
+            break
+        k1 += 1
+    return k0, min(k1, len(times))
+
+
+@app.get("/api/zonas")
+def zonas():
+    """Comunidades disponibles, con la altitud del píxel del modelo."""
+    return [{"nombre": z["nombre"], "lat": z["lat"], "lon": z["lon"], "altitud_m": z["altitud_m"]}
+            for z in app.state.zonas.values()]
+
+
+@app.get("/api/rancha")
+def rancha(zona: str = Query(..., description="Nombre exacto de /api/zonas, p. ej. Carhuaz")):
+    """Alerta de rancha de una zona para las próximas 24 y 48 h (regla CARAH)."""
+    Y, times = datos(app)
+    z = app.state.zonas.get(zona)
+    if z is None:
+        raise HTTPException(404, f"Zona '{zona}' no existe. Consulta /api/zonas")
+
+    k0, k1 = horas_futuras_continuas(times)
+    if k1 - k0 < 24:
+        raise HTTPException(503, "Hay menos de 24 horas futuras continuas. Genera de nuevo con --horas 48")
+    hr = Y[k0:k1, z["fila"], z["col"], 0]
+    t = Y[k0:k1, z["fila"], z["col"], 1] - 273.15
+
+    niveles = {}
+    for nivel, umbral in (("estricto", UMBRAL_HR), ("margen", UMBRAL_HR_MARGEN)):
+        niveles[nivel] = {f"{h}h": evaluar(hr[:h], t[:h], umbral) for h in (24, 48)}
+    estricto, margen = niveles["estricto"]["48h"], niveles["margen"]["48h"]
+
+    # Semáforo PROVISIONAL: rojo = riesgo con el umbral estricto; amarillo = solo con margen
+    color = "rojo" if estricto["riesgo"] else "amarillo" if margen["riesgo"] else "verde"
+    ref = estricto if estricto["riesgo"] else margen
+    return {
+        "zona": z["nombre"],
+        "altitud_m": z["altitud_m"],
+        "color": color,
+        "mensaje": MENSAJES[color],
+        "motivo": None if color != "verde" else MOTIVOS[estricto["causa"]],
+        "inicio_lima": a_hora_lima(times[k0 + ref["inicio"]]) if ref["inicio"] is not None else None,
+        "horas_favorables": {nivel: {h: r["horas_favorables"] for h, r in v.items()} for nivel, v in niveles.items()},
+        "horas_analizadas": min(k1 - k0, 48),
+        "umbral_hr": {"estricto": UMBRAL_HR, "margen": UMBRAL_HR_MARGEN},
+        "limitaciones": "No predice lluvia ni mojado de hoja. La regla CARAH no está validada en Áncash. No es un diagnóstico.",
     }
 
 if FRONT_DIST.exists():
