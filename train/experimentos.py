@@ -54,13 +54,14 @@ def climatology(Y, t):
     return np.stack([Y[h == k].mean(0) for k in range(24)])          # (24, 70, 35, 4)
 
 
-def windows(X, t):
-    """(n, 17, 13, 4) -> (n, 3, 17, 13, 4) con [t-2, t-1, t]; si falta una hora, repite t."""
+def windows(X, t, lags=(2, 1, 0)):
+    """(n, 17, 13, 4) -> (n, L, 17, 13, 4) con [t-lag for lag in lags]; lag<0 = hora futura
+    (el GFS es pronostico: las horas siguientes existen al momento de correr). Si falta, repite t."""
     ts = pd.to_datetime(t, format='%Y%m%d%H')
     pos = {k: i for i, k in enumerate(ts)}
-    out = np.empty((len(X), 3) + X.shape[1:], np.float32)
+    out = np.empty((len(X), len(lags)) + X.shape[1:], np.float32)
     for i, k in enumerate(ts):
-        for j, lag in enumerate([2, 1, 0]):
+        for j, lag in enumerate(lags):
             idx = pos.get(k - pd.Timedelta(hours=lag))
             out[i, j] = X[idx] if idx is not None else X[i]
     return out
@@ -76,12 +77,13 @@ def make_grid(st):
 
 
 def interp(Wn, grid, bs=256):
-    """(n, 3, 17, 13, 4) -> (n, 3, 4, 70, 35), interpolacion bilineal a la grilla WRF."""
-    out = np.empty((len(Wn), 3, 4, H, W), np.float32)
+    """(n, L, 17, 13, 4) -> (n, L, 4, 70, 35), interpolacion bilineal a la grilla WRF."""
+    L = Wn.shape[1]
+    out = np.empty((len(Wn), L, 4, H, W), np.float32)
     for s in range(0, len(Wn), bs):
         x = torch.from_numpy(Wn[s:s + bs]).permute(0, 1, 4, 2, 3).reshape(-1, 4, 17, 13)
         y = F.grid_sample(x, grid.expand(len(x), -1, -1, -1), mode='bilinear', align_corners=True)
-        out[s:s + bs] = y.reshape(-1, 3, 4, H, W).numpy()
+        out[s:s + bs] = y.reshape(-1, L, 4, H, W).numpy()
     return out
 
 
@@ -161,14 +163,14 @@ class Downscaler(nn.Module):
     dyn (B, 3, 4, 70, 35) = GFS normalizado e interpolado, s (B, n_scalar).
     Salida (B, 70, 35, 4) = residuo normalizado respecto de la base (climatologia o GFS)."""
 
-    def __init__(self, kind, static, n_scalar, w, aux, n_learned=8):
+    def __init__(self, kind, static, n_scalar, w, aux, n_learned=8, n_t=3):
         super().__init__()
         self.kind = kind
         self.register_buffer('static', torch.from_numpy(static)[None])
         self.learned = nn.Parameter(torch.zeros(1, n_learned, H, W))      # sesgo espacial aprendido
         ns = static.shape[0] + n_learned
         if kind == 'unet':
-            self.core = UNet(12 + ns, 4, w, n_scalar, aux)
+            self.core = UNet(4 * n_t + ns, 4, w, n_scalar, aux)
         elif kind == 'convlstm':
             self.ch = max(16, w // 2)
             self.cell = ConvLSTMCell(4 + ns, self.ch)
@@ -276,8 +278,11 @@ def train(a):
     mu_x = Xtr[fit].mean((0, 1, 2)).astype(np.float32)
     sd_x = Xtr[fit].std((0, 1, 2)).astype(np.float32)
     grid = make_grid(st)
-    Dtr = interp((windows(Xtr, ttr) - mu_x) / sd_x, grid)
-    Dte = interp((windows(Xte, tte) - mu_x) / sd_x, grid)
+    lags = [int(v) for v in a.lags.split(',')]
+    assert 0 in lags, '--lags debe incluir 0 (la hora t)'
+    i0 = lags.index(0)
+    Dtr = interp((windows(Xtr, ttr, lags) - mu_x) / sd_x, grid)
+    Dte = interp((windows(Xte, tte, lags) - mu_x) / sd_x, grid)
     Str, Ste = scalars(ttr, a.doy), scalars(tte, a.doy)
 
     # Base sobre la que el modelo predice el residuo
@@ -285,8 +290,8 @@ def train(a):
         clim_fit = climatology(Ytr[fit], ttr[fit])
         base_tr, base_te = clim_fit[hour(ttr)], clim_fit[hour(tte)]
     else:                                      # GFS interpolado de la hora t
-        base_tr = (Dtr[:, 2] * sd_x[:, None, None] + mu_x[:, None, None]).transpose(0, 2, 3, 1)
-        base_te = (Dte[:, 2] * sd_x[:, None, None] + mu_x[:, None, None]).transpose(0, 2, 3, 1)
+        base_tr = (Dtr[:, i0] * sd_x[:, None, None] + mu_x[:, None, None]).transpose(0, 2, 3, 1)
+        base_te = (Dte[:, i0] * sd_x[:, None, None] + mu_x[:, None, None]).transpose(0, 2, 3, 1)
         clim_fit = None
     R = Ytr[fit_idx] - base_tr[fit_idx]
     r_mu = R.mean((0, 1, 2)).astype(np.float32)
@@ -307,7 +312,7 @@ def train(a):
     LW = torch.tensor(lw, dtype=torch.float32, device=dev)
 
     static = static_maps(st)
-    model = Downscaler(a.model, static, Str.shape[1], a.width, a.aux_dem).to(dev)
+    model = Downscaler(a.model, static, Str.shape[1], a.width, a.aux_dem, n_t=len(lags)).to(dev)
     n_params = sum(p.numel() for p in model.parameters())
     print(f'{a.name} · {a.model} · target={a.target} · {n_params / 1e6:.2f} M params · {dev}')
 
@@ -373,7 +378,7 @@ def train(a):
         write_submission(P, tte, out_dir / 'submission.csv')
     if not a.quick:
         log_result({'name': a.name, 'model': a.model, 'target': a.target, 'aux_dem': a.aux_dem,
-                    'doy': a.doy, 'width': a.width, 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
+                    'doy': a.doy, 'width': a.width, 'lags': a.lags.replace(',', ' '), 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
                     'bs': a.bs, 'ema': a.ema, 'loss_w': a.loss_w, 'seed': a.seed, 'full': a.full,
                     'best_epoch': best_ep, 'val_score': metrics['val_score'],
                     **{f'rmse_{v}': per_var.get(v) for v in VARS}, 'params': n_params,
@@ -426,6 +431,8 @@ if __name__ == '__main__':
                    help='agrega el dia del ano. OJO: el test (jul-ago) cae fuera del rango de train (feb-jun)')
     p.add_argument('--width', type=int, default=48)
     p.add_argument('--epochs', type=int, default=40)
+    p.add_argument('--lags', default='2,1,0',
+                   help='horas de GFS que entran, como t-lag; negativo = futuro. Ej: 6,3,2,1,0,-1,-2,-3,-6')
     p.add_argument('--stop-at', type=int, default=0,
                    help='corta en esa epoca sin cambiar el plan de LR de --epochs (para --full)')
     p.add_argument('--bs', type=int, default=32)
