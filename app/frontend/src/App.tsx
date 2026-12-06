@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, DEMO, type Estado } from "./api";
 import * as f from "./formato";
+import MiAlerta, { guardarZona, leerZonaGuardada } from "./pantallas/MiAlerta";
 import VistaTecnica from "./pantallas/VistaTecnica";
 
 type Pestana = "alerta" | "mapa" | "tecnico";
@@ -66,6 +67,8 @@ export default function App() {
   const [pestana, setPestana] = useState<Pestana>(leerHash);
   const [estado, setEstado] = useState<Estado | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  // Pueblo elegido: se comparte entre Mi alerta y el Mapa, y se recuerda en el celular
+  const [zona, setZona] = useState<string | null>(leerZonaGuardada);
 
   // Navegación: atrás/adelante del navegador, enlaces y botones cambian el hash
   useEffect(() => {
@@ -85,6 +88,11 @@ export default function App() {
 
   const avisarError = useCallback((mensaje: string) => setErrorGeneral(mensaje), []);
   const listo = !errorGeneral && estado?.hay_prediccion;
+
+  function elegirZona(nombre: string) {
+    setZona(nombre);
+    guardarZona(nombre);
+  }
 
   return (
     <main className="app-shell">
@@ -139,7 +147,7 @@ export default function App() {
         ) : pestana === "mapa" ? (
           <section className="map-panel"><p className="panel-msg">Mapa de rancha: en construcción.</p></section>
         ) : (
-          <section className="map-panel"><p className="panel-msg">Mi alerta: en construcción.</p></section>
+          <MiAlerta estado={estado} zona={zona} onZona={elegirZona} />
         )}
       </div>
     </main>

@@ -889,6 +889,233 @@ code {
   color: #c9e4ff;
 }
 
+/* ---------- Mi alerta ---------- */
+.tabs,
+.alerta {
+  max-width: 640px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.alerta {
+  display: grid;
+  gap: 14px;
+}
+
+.zona-elegir {
+  display: grid;
+  gap: 8px;
+}
+
+.zona-elegir span {
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.zona-elegir select {
+  width: 100%;
+  min-height: 58px;
+  padding: 0 44px 0 16px;
+  border: 1px solid #3a4450;
+  border-radius: 12px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e6edf3' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 14px center / 22px,
+    var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  appearance: none;
+}
+
+.zona-elegir select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.alerta-msg {
+  margin: 0;
+  padding: 22px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.alerta-msg.grande {
+  color: var(--text);
+  font-size: 20px;
+}
+
+/* Semáforo */
+.semaforo {
+  --c: var(--verde);
+  display: flex;
+  gap: 18px;
+  padding: 20px 18px;
+  border: 2px solid color-mix(in srgb, var(--c) 70%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--c) 12%, var(--surface));
+}
+
+.semaforo.rojo { --c: var(--rojo); }
+.semaforo.amarillo { --c: var(--amarillo); }
+.semaforo.verde { --c: var(--verde); }
+
+.luces {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 10px;
+  align-self: flex-start;
+  padding: 10px;
+  border-radius: 40px;
+  background: #0b0e12;
+}
+
+.luz {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  opacity: 0.16;
+}
+
+.luz.rojo { background: var(--rojo); }
+.luz.amarillo { background: var(--amarillo); }
+.luz.verde { background: var(--verde); }
+
+.luz.encendida {
+  opacity: 1;
+  box-shadow: 0 0 20px 3px color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+.semaforo-texto {
+  min-width: 0;
+}
+
+.semaforo-texto p {
+  margin: 0;
+}
+
+.zona-nombre {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.zona-nombre span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.semaforo h1 {
+  margin: 4px 0 8px;
+  color: var(--c);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.semaforo .mensaje {
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.semaforo .motivo,
+.semaforo .inicio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.semaforo .motivo svg {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.semaforo .inicio span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.semaforo .inicio {
+  display: block;
+}
+
+/* Horas favorables */
+.horas-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.hora-card {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.hora-card p {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.hora-card strong {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.hora-card.con-riesgo strong {
+  color: var(--rojo);
+}
+
+.hora-card .de-riesgo {
+  font-size: 17px;
+}
+
+.hora-card .margen {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.alerta-pie {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.alerta-pie p {
+  margin: 0 0 4px;
+}
+
+@media (max-width: 360px) {
+  .luz { width: 36px; height: 36px; }
+  .semaforo h1 { font-size: 32px; }
+  .hora-card strong { font-size: 34px; }
+}
+
 @media (max-width: 900px) {
   .demo-tag {
     display: inline-block;
