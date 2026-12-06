@@ -114,9 +114,11 @@ def load():
 
 # ----------------------------------------------------------------------------- modelos
 
-def block(i, o):
+def block(i, o, p=0.0):
+    """p > 0 agrega Dropout2d (apaga canales enteros) entre las dos convoluciones."""
+    drop = [nn.Dropout2d(p)] if p > 0 else []
     return nn.Sequential(
-        nn.Conv2d(i, o, 3, padding=1), nn.GroupNorm(8, o), nn.GELU(),
+        nn.Conv2d(i, o, 3, padding=1), nn.GroupNorm(8, o), nn.GELU(), *drop,
         nn.Conv2d(o, o, 3, padding=1), nn.GroupNorm(8, o), nn.GELU())
 
 
@@ -125,14 +127,14 @@ class UNet(nn.Module):
     como en el emulador de Doury et al. (2023). aux=True agrega la rama de elevacion de
     UNet-AE (Sha et al., 2020)."""
 
-    def __init__(self, cin, cout, w, n_scalar, aux, depth=3):
+    def __init__(self, cin, cout, w, n_scalar, aux, depth=3, p=0.0):
         super().__init__()
         ch = [w * 2 ** i for i in range(depth + 1)]
         self.inc = block(cin, ch[0])
-        self.downs = nn.ModuleList([block(ch[i], ch[i + 1]) for i in range(depth)])
+        self.downs = nn.ModuleList([block(ch[i], ch[i + 1], p) for i in range(depth)])
         self.mlp = nn.Sequential(nn.Linear(n_scalar, 128), nn.GELU(), nn.Linear(128, ch[-1]))
         self.ups = nn.ModuleList([nn.ConvTranspose2d(ch[i + 1], ch[i], 2, stride=2) for i in reversed(range(depth))])
-        self.upb = nn.ModuleList([block(ch[i] * 2, ch[i]) for i in reversed(range(depth))])
+        self.upb = nn.ModuleList([block(ch[i] * 2, ch[i], p) for i in reversed(range(depth))])
         self.out = nn.Conv2d(ch[0], cout, 1)
         self.aux = nn.Conv2d(ch[0], 1, 1) if aux else None
 
@@ -163,18 +165,18 @@ class Downscaler(nn.Module):
     dyn (B, 3, 4, 70, 35) = GFS normalizado e interpolado, s (B, n_scalar).
     Salida (B, 70, 35, 4) = residuo normalizado respecto de la base (climatologia o GFS)."""
 
-    def __init__(self, kind, static, n_scalar, w, aux, n_learned=8, n_t=3):
+    def __init__(self, kind, static, n_scalar, w, aux, n_learned=8, n_t=3, p=0.0):
         super().__init__()
         self.kind = kind
         self.register_buffer('static', torch.from_numpy(static)[None])
         self.learned = nn.Parameter(torch.zeros(1, n_learned, H, W))      # sesgo espacial aprendido
         ns = static.shape[0] + n_learned
         if kind == 'unet':
-            self.core = UNet(4 * n_t + ns, 4, w, n_scalar, aux)
+            self.core = UNet(4 * n_t + ns, 4, w, n_scalar, aux, p=p)
         elif kind == 'convlstm':
             self.ch = max(16, w // 2)
             self.cell = ConvLSTMCell(4 + ns, self.ch)
-            self.core = UNet(self.ch + ns, 4, w, n_scalar, aux)
+            self.core = UNet(self.ch + ns, 4, w, n_scalar, aux, p=p)
         else:
             raise ValueError(kind)
 
@@ -322,7 +324,7 @@ def train(a):
     LW = torch.tensor(lw, dtype=torch.float32, device=dev)
 
     static = static_maps(st)
-    model = Downscaler(a.model, static, Str.shape[1], a.width, a.aux_dem, n_t=len(lags)).to(dev)
+    model = Downscaler(a.model, static, Str.shape[1], a.width, a.aux_dem, n_t=len(lags), p=a.dropout).to(dev)
     n_params = sum(p.numel() for p in model.parameters())
     print(f'{a.name} · {a.model} · target={a.target} · {n_params / 1e6:.2f} M params · {dev}')
 
@@ -389,7 +391,7 @@ def train(a):
         write_submission(P, tte, out_dir / 'submission.csv')
     if not a.quick:
         log_result({'name': a.name, 'model': a.model, 'target': a.target, 'aux_dem': a.aux_dem,
-                    'doy': a.doy, 'width': a.width, 'lags': a.lags.replace(',', ' '), 'recency': a.recency, 'fit_from': a.fit_from, 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
+                    'doy': a.doy, 'width': a.width, 'lags': a.lags.replace(',', ' '), 'recency': a.recency, 'fit_from': a.fit_from, 'dropout': a.dropout, 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
                     'bs': a.bs, 'ema': a.ema, 'loss_w': a.loss_w, 'seed': a.seed, 'full': a.full,
                     'best_epoch': best_ep, 'val_score': metrics['val_score'],
                     **{f'rmse_{v}': per_var.get(v) for v in VARS}, 'params': n_params,
@@ -444,6 +446,7 @@ if __name__ == '__main__':
     p.add_argument('--epochs', type=int, default=40)
     p.add_argument('--lags', default='2,1,0',
                    help='horas de GFS que entran, como t-lag; negativo = futuro. Ej: 6,3,2,1,0,-1,-2,-3,-6')
+    p.add_argument('--dropout', type=float, default=0.0, help='Dropout2d en los bloques de la U-Net')
     p.add_argument('--recency', type=float, default=0,
                    help='vida media en dias del muestreo por recencia (0 = uniforme)')
     p.add_argument('--fit-from', default='', help='entrena solo desde esta fecha, ej. 2024050100')
