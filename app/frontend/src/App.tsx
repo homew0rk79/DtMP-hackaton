@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, DEMO, type Estado } from "./api";
 import * as f from "./formato";
+import MapaRancha from "./pantallas/MapaRancha";
 import MiAlerta, { guardarZona, leerZonaGuardada } from "./pantallas/MiAlerta";
 import VistaTecnica from "./pantallas/VistaTecnica";
 
@@ -94,6 +95,12 @@ export default function App() {
     guardarZona(nombre);
   }
 
+  /** Desde el mapa: elegir el pueblo y abrir Mi alerta. */
+  function abrirZona(nombre: string) {
+    elegirZona(nombre);
+    irA("alerta");
+  }
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -145,7 +152,7 @@ export default function App() {
         ) : pestana === "tecnico" ? (
           <VistaTecnica onError={avisarError} />
         ) : pestana === "mapa" ? (
-          <section className="map-panel"><p className="panel-msg">Mapa de rancha: en construcción.</p></section>
+          <MapaRancha onAbrirZona={abrirZona} />
         ) : (
           <MiAlerta estado={estado} zona={zona} onZona={elegirZona} />
         )}

@@ -1116,6 +1116,184 @@ code {
   .hora-card strong { font-size: 34px; }
 }
 
+/* ---------- Mapa de rancha ---------- */
+.mapa-rancha {
+  display: grid;
+  gap: 14px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.mapa-rancha .map-panel {
+  margin-top: 0;
+}
+
+.mapa-rancha .map-heading h1 {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.mapa-rancha .map-wrap {
+  width: 340px;
+}
+
+.map-layout.sin-leyenda {
+  grid-template-columns: 44px auto;
+  padding-right: 44px;
+}
+
+.ventana-elegir {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #11161c;
+}
+
+.ventana-elegir button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ventana-elegir button.active {
+  background: rgba(74, 163, 255, 0.16);
+  color: #c9e4ff;
+}
+
+.leyenda-rancha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.leyenda-rancha li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.leyenda-rancha .cuadro {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+/* Pueblos sobre el mapa: botones grandes de tocar */
+.pueblo {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  transform: translate(-13px, -50%);
+}
+
+.pueblo.izquierda {
+  flex-direction: row-reverse;
+  transform: translate(calc(-100% + 13px), -50%);
+}
+
+.pueblo-punto {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #0e1116;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #e6edf3;
+}
+
+.pueblo-nombre {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(14, 17, 22, 0.86);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pueblo:focus-visible {
+  outline: 2px solid var(--accent);
+  border-radius: 8px;
+}
+
+/* Comparar pueblos */
+.comparar {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.comparar h2 {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.comparar ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comparar button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  color: var(--text);
+  text-align: left;
+}
+
+.comparar-nombre {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.comparar-nombre small,
+.comparar-dato small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.comparar-dato {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.comparar-dato strong {
+  font-size: 22px;
+}
+
 @media (max-width: 900px) {
   .demo-tag {
     display: inline-block;
@@ -1126,5 +1304,14 @@ code {
   .status {
     flex-direction: column;
     align-items: flex-end;
+  }
+
+  .mapa-rancha .map-wrap {
+    width: 100%;
+  }
+
+  .map-layout.sin-leyenda {
+    grid-template-columns: 34px minmax(0, 1fr);
+    padding-right: 10px;
   }
 }
