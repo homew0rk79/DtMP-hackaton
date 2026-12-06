@@ -8,18 +8,25 @@ const pausa = <T>(v: T, ms = 150) => new Promise<T>((ok) => setTimeout(() => ok(
 
 const p2 = (n: number) => String(n).padStart(2, "0");
 
-/** Fecha local como "YYYY-MM-DD HH:MM". */
+// Horas en hora de Lima (UTC−5, sin horario de verano), como la API, sin importar la zona
+// horaria del navegador: se desplaza el instante 5 h y se leen los campos UTC.
+const LIMA_MS = -5 * 3600_000;
+
+/** Hora de Lima dentro de n horas (se leen sus campos con getUTC*). */
+const lima = (n = 0) => new Date(Date.now() + LIMA_MS + n * 3600_000);
+
+const fecha = (d: Date) => `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`;
+
+/** Ahora en Lima como "YYYY-MM-DD HH:MM". */
 function ahoraTexto(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const d = lima();
+  return `${fecha(d)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
 }
 
-/** Hora en punto dentro de n horas, como la API: "YYYY-MM-DD HH:00". */
+/** Hora en punto de Lima dentro de n horas, como la API: "YYYY-MM-DD HH:00". */
 function enHoras(n: number): string {
-  const d = new Date();
-  d.setMinutes(0, 0, 0);
-  d.setHours(d.getHours() + n);
-  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:00`;
+  const d = lima(n);
+  return `${fecha(d)} ${p2(d.getUTCHours())}:00`;
 }
 
 // Mismos textos que MENSAJES y MOTIVOS en app/api/main.py

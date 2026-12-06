@@ -1,6 +1,7 @@
 import { mock } from "./mock";
 
-// Con ?demo en la URL las pantallas usan datos sintéticos (mock.ts) y no llaman a la API.
+// Con ?demo en la URL se simulan (mock.ts) estado, meta, zonas, rancha y ranchaMapa.
+// campo, serie y heladas siempre llaman a la API real (la Vista técnica no carga nada en demo).
 export const DEMO = new URLSearchParams(location.search).has("demo");
 
 export type VarKey = "T" | "RH" | "VEL" | "U" | "V";

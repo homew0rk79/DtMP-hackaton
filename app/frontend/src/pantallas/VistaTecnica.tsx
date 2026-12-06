@@ -13,14 +13,6 @@ const VARIABLES: { key: VarKey; nombre: string; unidad: string }[] = [
   { key: "V", nombre: "Viento V", unidad: "" },
 ];
 
-// Con ?demo en la URL (DEMO, en api.ts) se ve un mapa falso sin necesidad de correr la API
-
-// Mapa falso de 70 x 35: frío en una franja diagonal ("cordillera")
-function mapaFalso(): number[][] {
-  return Array.from({ length: 70 }, (_, i) =>
-    Array.from({ length: 35 }, (_, j) => 15 - 25 * Math.exp(-(((j - i / 2) / 4) ** 2))));
-}
-
 function pixelMasCercano(meta: Meta, la: number, lo: number): Pixel {
   const cerca = (arr: number[], v: number) =>
     arr.reduce((best, x, k) => (Math.abs(x - v) < Math.abs(arr[best] - v) ? k : best), 0);
@@ -158,7 +150,20 @@ function DetailPanel({
 // ---------------------------------------------------------------------------
 // App.tsx solo la muestra cuando /api/estado dice que hay predicciones.
 // Los errores generales se avisan con onError (App muestra el aviso común).
+// En modo demo (?demo) no se carga nada: esta vista solo tiene sentido con datos reales del modelo.
 export default function VistaTecnica({ onError }: { onError: (mensaje: string) => void }) {
+  if (DEMO) {
+    return (
+      <section className="notice">
+        <p className="eyebrow">MODO DEMO</p>
+        <p>La vista técnica usa datos reales del modelo. Quita ?demo de la dirección para verla.</p>
+      </section>
+    );
+  }
+  return <VistaTecnicaDatos onError={onError} />;
+}
+
+function VistaTecnicaDatos({ onError }: { onError: (mensaje: string) => void }) {
   const [meta, setMeta] = useState<Meta | null>(null);
   const setErrorGeneral = onError;
 
@@ -176,7 +181,6 @@ export default function VistaTecnica({ onError }: { onError: (mensaje: string) =
 
   // 1) Al cargar: meta -> punto más frío como selección inicial (App ya consultó /api/estado)
   useEffect(() => {
-    if (DEMO) return; // en modo demo se muestra el mapa falso, sin llamar a la API
     if (iniciado.current) return; // evita la doble ejecución de StrictMode en desarrollo
     iniciado.current = true;
     (async () => {
@@ -228,20 +232,6 @@ export default function VistaTecnica({ onError }: { onError: (mensaje: string) =
   function seleccionar(p: Pixel) {
     setSel(p);
     setShowDetails(true);
-  }
-
-  if (DEMO) {
-    const campo = { var: "T", unidad: "°C", hora_utc: "", hora_lima: "", min: -10, max: 15, z: mapaFalso() } as Campo;
-    const meta = {
-      lats: f.linspace(-10.05, -8.17, 70), lons: f.linspace(-78.05, -77.12, 35),
-      dem: Array.from({ length: 70 }, () => Array(35).fill(0)),
-    } as unknown as Meta;
-    return (
-      <section className="map-panel">
-        <p className="eyebrow">DATOS SINTÉTICOS</p>
-        <HeatMap meta={meta} campo={campo} variable="T" sel={null} onSelect={() => {}} />
-      </section>
-    );
   }
 
   return (
