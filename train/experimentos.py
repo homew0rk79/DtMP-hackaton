@@ -269,9 +269,19 @@ def train(a):
     Xtr, Ytr, ttr, Xte, tte, st = load()
     val = ttr >= VAL_START
     fit = np.ones(len(ttr), bool) if a.full else ~val
+    if a.fit_from:                             # descarta lo anterior (cambio de estacion)
+        fit &= ttr >= a.fit_from
     fit_idx, val_idx = np.where(fit)[0], np.where(val)[0]
     if a.quick:
         fit_idx, val_idx = fit_idx[:96], val_idx[:48]
+    # Muestreo por recencia: una hora de hace `recency` dias sale la mitad de veces que la ultima
+    p_fit = None
+    if a.recency > 0:
+        tf = pd.to_datetime(ttr[fit_idx], format='%Y%m%d%H')
+        age = (tf.max() - tf).total_seconds().values / 86400
+        p_fit = 0.5 ** (age / a.recency)
+        p_fit = p_fit / p_fit.sum()
+        print(f'recencia {a.recency} d: tamano efectivo {1 / (p_fit ** 2).sum():.0f} de {len(fit_idx)} horas')
     clim_rmse = reference(Ytr, ttr)
 
     # Normalizacion: SOLO con las horas de entrenamiento (se guarda para el producto)
@@ -328,7 +338,8 @@ def train(a):
     for ep in range(a.epochs):
         model.train()
         t0 = time.time()
-        perm = rng.permutation(fit_idx)
+        perm = (rng.choice(fit_idx, size=len(fit_idx), p=p_fit) if p_fit is not None
+                else rng.permutation(fit_idx))
         for s in range(0, len(perm), a.bs):
             b = np.sort(perm[s:s + a.bs])
             x = torch.from_numpy(Dtr[b]).to(dev)
@@ -378,7 +389,7 @@ def train(a):
         write_submission(P, tte, out_dir / 'submission.csv')
     if not a.quick:
         log_result({'name': a.name, 'model': a.model, 'target': a.target, 'aux_dem': a.aux_dem,
-                    'doy': a.doy, 'width': a.width, 'lags': a.lags.replace(',', ' '), 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
+                    'doy': a.doy, 'width': a.width, 'lags': a.lags.replace(',', ' '), 'recency': a.recency, 'fit_from': a.fit_from, 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
                     'bs': a.bs, 'ema': a.ema, 'loss_w': a.loss_w, 'seed': a.seed, 'full': a.full,
                     'best_epoch': best_ep, 'val_score': metrics['val_score'],
                     **{f'rmse_{v}': per_var.get(v) for v in VARS}, 'params': n_params,
@@ -433,6 +444,9 @@ if __name__ == '__main__':
     p.add_argument('--epochs', type=int, default=40)
     p.add_argument('--lags', default='2,1,0',
                    help='horas de GFS que entran, como t-lag; negativo = futuro. Ej: 6,3,2,1,0,-1,-2,-3,-6')
+    p.add_argument('--recency', type=float, default=0,
+                   help='vida media en dias del muestreo por recencia (0 = uniforme)')
+    p.add_argument('--fit-from', default='', help='entrena solo desde esta fecha, ej. 2024050100')
     p.add_argument('--stop-at', type=int, default=0,
                    help='corta en esa epoca sin cambiar el plan de LR de --epochs (para --full)')
     p.add_argument('--bs', type=int, default=32)
