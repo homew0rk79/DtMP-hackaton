@@ -19,7 +19,7 @@ E="python train/experimentos.py --model unet --target gfs --loss-w metric --ema 
 ) &
 wait
 
-# big18 + las 3 configs U-Net nuevas (30 modelos)
+# big18 + las 3 configs U-Net nuevas (27 modelos)
 B="full_w96 full_lag_c3 full_wd1e3 full_wd1e2 full_lag_c2 full_ema_lw"
 M=""; for n in $B full_w64 full_w128 full_stop26; do for s in 0 1 2; do M="$M ${n}_s$s"; done; done
 python train/experimentos.py --ensemble $M --out full_big27 > logs/full_big27.log 2>&1
