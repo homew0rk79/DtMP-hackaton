@@ -43,6 +43,33 @@ export interface Heladas {
   punto_mas_frio: { lat: number; lon: number; altitud_m: number; tmin_c: number; hora_lima: string };
 }
 
+// ---------------------------------------------------------------------------
+// Rancha (regla CARAH). Formato de app/api/main.py: /api/zonas y /api/rancha
+// ---------------------------------------------------------------------------
+export interface Zona {
+  nombre: string;
+  lat: number;
+  lon: number;
+  altitud_m: number; // altitud del píxel de 3 km del modelo
+}
+
+export type ColorRancha = "rojo" | "amarillo" | "verde";
+export type NivelRancha = "estricto" | "margen";
+export type VentanaRancha = "24h" | "48h";
+
+export interface Rancha {
+  zona: string;
+  altitud_m: number;
+  color: ColorRancha; // rojo = riesgo estricto; amarillo = solo con margen; verde = sin riesgo
+  mensaje: string;
+  motivo: string | null; // solo si es verde: por qué no hay riesgo (frío, seco, etc.)
+  inicio_lima: string | null; // "YYYY-MM-DD HH:00", primera hora favorable
+  horas_favorables: Record<NivelRancha, Record<VentanaRancha, number>>;
+  horas_analizadas: number; // máx. 48
+  umbral_hr: Record<NivelRancha, number>;
+  limitaciones: string;
+}
+
 async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
   const r = await fetch(url, { signal });
   if (!r.ok) {
@@ -65,4 +92,7 @@ export const api = {
   serie: (lat: number, lon: number, signal?: AbortSignal) =>
     get<Serie>(`/api/serie?lat=${lat}&lon=${lon}`, signal),
   heladas: () => get<Heladas>("/api/heladas"),
+  zonas: (signal?: AbortSignal) => (DEMO ? mock.zonas() : get<Zona[]>("/api/zonas", signal)),
+  rancha: (zona: string, signal?: AbortSignal) =>
+    DEMO ? mock.rancha(zona) : get<Rancha>(`/api/rancha?zona=${encodeURIComponent(zona)}`, signal),
 };
