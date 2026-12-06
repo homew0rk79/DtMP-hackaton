@@ -819,3 +819,85 @@ code {
     font-size: 17px;
   }
 }
+
+/* =====================================================================
+   Producto de rancha: navegación, Mi alerta y Mapa (mobile first)
+   ===================================================================== */
+:root {
+  --rojo: #e5534b;
+  --amarillo: #e3b341;
+  --verde: #3fb950;
+  --frio: #6e9bd1;
+}
+
+.demo-tag {
+  margin-right: 10px;
+  padding: 3px 8px;
+  border: 1px solid rgba(227, 179, 65, 0.45);
+  border-radius: 999px;
+  background: rgba(227, 179, 65, 0.12);
+  color: #f0cf7a;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* El texto de estado se comporta igual que cuando era hijo directo de .status */
+.status-texto {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* ---------- Pestañas ---------- */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tabs button svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.tabs button.active {
+  background: rgba(74, 163, 255, 0.16);
+  color: #c9e4ff;
+}
+
+@media (max-width: 900px) {
+  .demo-tag {
+    display: inline-block;
+    margin: 0 0 3px;
+    font-size: 10px;
+  }
+
+  .status {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}

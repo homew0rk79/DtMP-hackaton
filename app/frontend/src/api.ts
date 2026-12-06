@@ -1,3 +1,8 @@
+import { mock } from "./mock";
+
+// Con ?demo en la URL las pantallas usan datos sintéticos (mock.ts) y no llaman a la API.
+export const DEMO = new URLSearchParams(location.search).has("demo");
+
 export type VarKey = "T" | "RH" | "VEL" | "U" | "V";
 
 export interface Estado {
@@ -53,7 +58,7 @@ async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
 }
 
 export const api = {
-  estado: () => get<Estado>("/api/estado"),
+  estado: () => (DEMO ? mock.estado() : get<Estado>("/api/estado")),
   meta: () => get<Meta>("/api/meta"),
   campo: (v: VarKey, hora: number, signal?: AbortSignal) =>
     get<Campo>(`/api/campo?var=${v}&hora=${hora}`, signal),
