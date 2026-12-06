@@ -68,6 +68,7 @@ export default function App() {
   const [pestana, setPestana] = useState<Pestana>(leerHash);
   const [estado, setEstado] = useState<Estado | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0); // cambia con "Reintentar" para volver a pedir los datos
   // Pueblo elegido: se comparte entre Mi alerta y el Mapa, y se recuerda en el celular
   const [zona, setZona] = useState<string | null>(leerZonaGuardada);
 
@@ -78,16 +79,28 @@ export default function App() {
     return () => window.removeEventListener("hashchange", alCambiar);
   }, []);
 
-  // ¿Hay predicciones? (común a todas las pantallas)
+  // ¿Hay predicciones? (común a todas las pantallas). Se repite con cada "Reintentar".
   useEffect(() => {
     let vigente = true;
     api.estado()
       .then((e) => { if (vigente) setEstado(e); })
       .catch((err) => { if (vigente) setErrorGeneral(err instanceof Error ? err.message : String(err)); });
     return () => { vigente = false; };
-  }, []);
+  }, [intento]);
+
+  // El usuario ve un mensaje simple; el detalle técnico queda en la consola para el equipo
+  useEffect(() => {
+    if (errorGeneral) console.error("Error al cargar el pronóstico:", errorGeneral);
+  }, [errorGeneral]);
 
   const avisarError = useCallback((mensaje: string) => setErrorGeneral(mensaje), []);
+
+  /** Vuelve a pedir los datos sin recargar la página: la pantalla activa se vuelve a montar y recarga lo suyo. */
+  function reintentar() {
+    setErrorGeneral(null);
+    setEstado(null);
+    setIntento((n) => n + 1);
+  }
   const listo = !errorGeneral && estado?.hay_prediccion;
 
   function elegirZona(nombre: string) {
@@ -136,9 +149,9 @@ export default function App() {
             <p className="eyebrow">{errorGeneral ? "ERROR" : "SIN DATOS"}</p>
             {errorGeneral ? (
               <>
-                <h2>No se pudo conectar con la API</h2>
-                <p>{errorGeneral}</p>
-                <p>¿Está corriendo <code>uvicorn app.api.main:app --reload</code> en la raíz del repositorio?</p>
+                <h2>No pudimos cargar el pronóstico</h2>
+                <p>Revisa tu conexión e inténtalo de nuevo.</p>
+                <button className="boton-reintentar" onClick={reintentar}>Reintentar</button>
               </>
             ) : (
               <>
