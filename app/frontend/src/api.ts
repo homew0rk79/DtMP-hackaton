@@ -70,6 +70,24 @@ export interface Rancha {
   limitaciones: string;
 }
 
+export type CausaRancha = "frio" | "calor" | "seco" | "corto";
+
+/** Una ventana (24 h o 48 h) de /api/rancha/mapa. Matrices de 70 x 35, fila 0 = sur. */
+export interface VentanaMapaRancha {
+  color: ColorRancha[][];
+  causa: (CausaRancha | null)[][]; // null solo donde hay riesgo estricto (rojo)
+  horas_favorables: Record<NivelRancha, number[][]>;
+}
+
+export interface MapaRancha {
+  desde_lima: string;
+  hasta_lima: string;
+  horas_analizadas: number;
+  umbral_hr: Record<NivelRancha, number>;
+  ventanas: Record<VentanaRancha, VentanaMapaRancha>;
+  limitaciones: string;
+}
+
 async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
   const r = await fetch(url, { signal });
   if (!r.ok) {
@@ -86,7 +104,7 @@ async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
 
 export const api = {
   estado: () => (DEMO ? mock.estado() : get<Estado>("/api/estado")),
-  meta: () => get<Meta>("/api/meta"),
+  meta: () => (DEMO ? mock.meta() : get<Meta>("/api/meta")),
   campo: (v: VarKey, hora: number, signal?: AbortSignal) =>
     get<Campo>(`/api/campo?var=${v}&hora=${hora}`, signal),
   serie: (lat: number, lon: number, signal?: AbortSignal) =>
@@ -95,4 +113,5 @@ export const api = {
   zonas: (signal?: AbortSignal) => (DEMO ? mock.zonas() : get<Zona[]>("/api/zonas", signal)),
   rancha: (zona: string, signal?: AbortSignal) =>
     DEMO ? mock.rancha(zona) : get<Rancha>(`/api/rancha?zona=${encodeURIComponent(zona)}`, signal),
+  ranchaMapa: (signal?: AbortSignal) => (DEMO ? mock.ranchaMapa() : get<MapaRancha>("/api/rancha/mapa", signal)),
 };

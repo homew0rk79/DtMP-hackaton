@@ -319,5 +319,67 @@ def rancha(zona: str = Query(..., description="Nombre exacto de /api/zonas, p. e
         "limitaciones": "No predice lluvia ni mojado de hoja. La regla CARAH no está validada en Áncash. No es un diagnóstico.",
     }
 
+
+# ---------------------------------------------------------------------------
+# Rancha (regla CARAH) en todo el mapa
+# ---------------------------------------------------------------------------
+_cache_mapa = {"clave": None, "respuesta": None}
+
+
+def calcular_mapa_rancha(Y: np.ndarray, k0: int, k1: int) -> dict:
+    """Aplica evaluar() a los 70x35 píxeles, estricto y con margen, en 24 y 48 h.
+
+    Mismo criterio PROVISIONAL de semáforo que /api/rancha, pero por ventana:
+    rojo = riesgo con el umbral estricto; amarillo = solo con margen; verde = sin riesgo.
+    """
+    n = min(k1 - k0, 48)
+    hr = Y[k0:k0 + n, :, :, 0]
+    t = Y[k0:k0 + n, :, :, 1] - 273.15
+    filas, cols = hr.shape[1:]
+    ventanas = {}
+    for h in (24, 48):
+        color = [[None] * cols for _ in range(filas)]
+        causa = [[None] * cols for _ in range(filas)]
+        horas = {"estricto": [[0] * cols for _ in range(filas)], "margen": [[0] * cols for _ in range(filas)]}
+        for i in range(filas):
+            for j in range(cols):
+                e = evaluar(hr[:h, i, j], t[:h, i, j], UMBRAL_HR)
+                m = evaluar(hr[:h, i, j], t[:h, i, j], UMBRAL_HR_MARGEN)
+                color[i][j] = "rojo" if e["riesgo"] else "amarillo" if m["riesgo"] else "verde"
+                causa[i][j] = e["causa"]          # None si hay riesgo estricto; frio/calor/seco/corto si no
+                horas["estricto"][i][j] = e["horas_favorables"]
+                horas["margen"][i][j] = m["horas_favorables"]
+        ventanas[f"{h}h"] = {"color": color, "causa": causa, "horas_favorables": horas}
+    return {"horas_analizadas": n, "ventanas": ventanas}
+
+
+@app.get("/api/rancha/mapa")
+def rancha_mapa():
+    """Semáforo de rancha (CARAH) por píxel de 3 km para las próximas 24 y 48 h. Fila 0 = sur.
+
+    Por ventana ("24h", "48h") y píxel: color (rojo/amarillo/verde), causa cuando no hay
+    riesgo estricto (frio/calor/seco/corto; null si lo hay) y horas favorables (estricto y margen).
+    Se cachea mientras no cambien prediccion.npz ni la hora actual (que mueve la ventana futura).
+    """
+    Y, times = datos(app)
+    k0, k1 = horas_futuras_continuas(times)
+    if k1 - k0 < 24:
+        raise HTTPException(503, "Hay menos de 24 horas futuras continuas. Genera de nuevo con --horas 48")
+
+    clave = (app.state.pred_mtime, k0, k1)
+    if _cache_mapa["clave"] != clave:
+        calculo = calcular_mapa_rancha(Y, k0, k1)
+        _cache_mapa["respuesta"] = {
+            "desde_lima": a_hora_lima(times[k0]),
+            "hasta_lima": a_hora_lima(times[k0 + calculo["horas_analizadas"] - 1]),
+            "horas_analizadas": calculo["horas_analizadas"],
+            "umbral_hr": {"estricto": UMBRAL_HR, "margen": UMBRAL_HR_MARGEN},
+            "ventanas": calculo["ventanas"],
+            "limitaciones": "No predice lluvia ni mojado de hoja. La regla CARAH no está validada en Áncash. No es un diagnóstico.",
+        }
+        _cache_mapa["clave"] = clave
+    return _cache_mapa["respuesta"]
+
+
 if FRONT_DIST.exists():
     app.mount("/", StaticFiles(directory=FRONT_DIST, html=True), name="frontend")
