@@ -11,11 +11,18 @@ Cada recomendación indica de dónde sale. Fuentes en `paper/INDICE.md`; datos p
 6. **Medir tamaño y tiempo de inferencia de su propio modelo.** No se citan las cifras de la tesis (13 MB; 0,08 s por día): su Tabla 16 y su texto no coinciden (2.306 GB frente a 31.306 GB, pp. 75–76). Reporta tus mediciones y el hardware.
 7. **Reportar el error por plazo.** La habilidad cae del día 1 al día 3 (Nitha et al., 2025, p. 10).
 
+8. **Medir el ensemble por la decisión (7 dic).** `python verificacion_carah.py ..\..\Data ..\runs\<ensemble>\val_pred.npy` entrega POD, FAR y CSI por banda y por umbral de HR (90, 85, 80 %). La línea base GFS interpolado es POD 0,005, FAR 0,73 y CSI 0,005 con HR > 90 % (`07`, sección 5). Si el modelo no sube el POD de forma clara, el producto no mejora la alerta aunque suba el puntaje de Kaggle.
+9. **Declarar qué entra en la submission final.** El repo no registra el resultado de pseudo-etiquetado (`ronda15.sh`) ni del contexto espacial (`ronda17.sh`). Si la submission usa pseudo-etiquetas de las entradas del test, la regla 7d solo permite la data oficial (esas entradas lo son) pero conviene dejarlo escrito en el reporte y en el notebook, por si la organización pide reproducirla (Bases 7e).
+10. **Entregar números para el reporte:** tiempo de inferencia de 24 h con el ensemble y hardware, tamaño total de pesos y suma de `minutes` del entrenamiento (`runs/*/metrics.json`).
+
 ## Rol B - Puente de datos (Giovanni)
 1. Entrega HR y T horarias continuas: CARAH tolera interrupciones de hasta 3 h y termina con más de 4 h (Wu et al., 2023, p. 1477); un vacío en la serie cambia el resultado.
 2. Convierte T de K a °C y recorta HR a 0–100 % antes de aplicar la regla (CARAH trabaja en °C).
 3. Usa la misma malla y orden de filas que el reto (X con fila 0 al norte; Y y DEM con fila 0 al sur).
-4. Usa el mismo modelo de Kaggle en el producto (Bases 7d).
+4. Usa el mismo modelo de Kaggle en el producto (Bases 7d). **Bloqueante al 7 dic:** `app/inferencia.py` carga la CNN del starter (`models/modelo.pt`, 0,58 MB); el ensemble de Kaggle (36 redes, `train/experimentos.py`) tiene otra arquitectura, otro preprocesamiento (ventanas con horas futuras, residuo sobre el GFS interpolado) y exporta `model.pt`, `stats.npz` y `config.json` por corrida. `app/ejemplo_producto.py` sigue llamando al `predecir()` de relleno.
+5. Falta `models/norm_stats.npz` (el patrón `*.npz` de `.gitignore` lo excluye) y los pesos del ensemble pesan del orden de 2 GB (estimación): enlace de Drive o Hugging Face y nota en `models/README.md`. Si el tiempo no alcanza, evaluar un subconjunto pequeño del ensemble, pero entonces ese subconjunto debe ser también el de una submission de Kaggle.
+6. `app/gfs_forecast.py` pide solo 2 horas pasadas por defecto; los modelos con ventana de 7 horas (t-3 a t+3) necesitan 3 pasadas y 3 futuras, y donde falta una hora `windows()` repite la hora t. Ajusta `past_hours` y reproduce `windows()` con el mismo criterio.
+7. Falta `train/submission_notebook.ipynb` y `requirements.txt` no incluye `fastapi` ni `uvicorn`.
 
 ## Rol C - Producto (Santiago)
 1. **La salida es una decisión.** "¿Aplicar fungicida en los próximos días?" con semáforo, no mapas de HR. Los agricultores deciden por experiencia y aplican de menos o de más (Pérez Barrera et al., 2024, p. 22).
@@ -23,7 +30,9 @@ Cada recomendación indica de dónde sale. Fuentes en `paper/INDICE.md`; datos p
 3. **No asumir uso avanzado del celular.** Lo usan sobre todo para llamadas (Pérez Barrera et al., 2024, p. 19); la versión digital se entendió mejor que la de tarjeta. Diseña una pantalla simple y un mensaje corto.
 4. **Variables de usuario.** La herramienta evaluada combina resistencia del cultivar, días de lluvia y fecha de la última aplicación (Pérez Barrera et al., 2024, p. 18). Para tu pantalla, pedir variedad y fecha de la última aplicación es [S]; es difícil de combinar para algunos usuarios, así que pruébalo con pocas opciones.
 5. **Mostrar la limitación.** El modelo no predice lluvia y CARAH no está validada en Áncash; dilo en la pantalla. Una regla fija mejora con ajuste local (Hazra y Padmanaban, 2023, p. 315).
-6. **Zona de uso.** El riesgo se concentra bajo 4 000 m; sobre ese nivel no hay riesgo CARAH por frío (T media < 7 °C).
+6. **Zona de uso.** El riesgo se concentra bajo 4 000 m; sobre ese nivel la T media suele ser < 7 °C y la regla casi no marca infección. Los pueblos de `app/zonas.json` caen a 2 293 m (Caraz), 2 871 m (Carhuaz), 3 644 m (Catac) y 4 033 m (Conococha): los dos últimos tienen entre 2,4 y 5,5 veces menos inicios CARAH que las zonas bajas, y el texto verde debe decir "frío", no "sin humedad" (ya lo hace `MOTIVOS` en la API).
+8. **Margen de HR.** El 85 % de `app/scripts/rancha.py` es provisional (el propio código lo dice). Sobre el GFS interpolado da 72 % de falsas alarmas; recalíbralo con `verificacion_carah.py` sobre `val_pred.npy` y no lo presentes como calibrado.
+9. **Ventana desde "ahora".** `evaluar()` corta el periodo húmedo en el borde de la ventana de 24/48 h; un episodio que empieza a las 22 h se cuenta incompleto. Considera mostrar "episodio en curso" o extender la ventana 6 h como solo cálculo.
 7. **Época de la demo.** En diciembre ya es época de lluvias (Klein et al., 2023, p. 2; Hänchen et al., 2025, p. 2728).
 
 ## Todos - Qué no afirmar
