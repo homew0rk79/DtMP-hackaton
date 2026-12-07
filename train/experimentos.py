@@ -162,14 +162,72 @@ class ConvLSTMCell(nn.Module):
         return torch.sigmoid(o) * torch.tanh(c), c
 
 
+class ConvCtxMap(nn.Module):
+    """Contexto espacial: CNN dilatada sobre el GFS completo (17x13, campo receptivo ~13 puntos =
+    casi todo el dominio) y luego se muestrea en la posicion de cada pixel WRF. A diferencia de
+    --ctx (un vector global), cada pixel recibe el contexto de SU ubicacion."""
+
+    def __init__(self, n_in, grid, out=16, d=64):
+        super().__init__()
+        self.register_buffer('grid', grid)                                 # (1, 70, 35, 2)
+        self.net = nn.Sequential(
+            nn.Conv2d(n_in, d, 3, padding=1), nn.GELU(),
+            nn.Conv2d(d, d, 3, padding=2, dilation=2), nn.GELU(),
+            nn.Conv2d(d, d, 3, padding=4, dilation=4), nn.GELU(),
+            nn.Conv2d(d, out, 1))
+
+    def forward(self, g, dyn):
+        f = self.net(g)
+        return F.grid_sample(f, self.grid.expand(len(g), -1, -1, -1), mode='bilinear', align_corners=True)
+
+
+class XAttnCtx(nn.Module):
+    """Atencion cruzada tipo grafo bipartito: cada pixel WRF (query: su GFS interpolado + posicion)
+    atiende a los 221 puntos GFS (tokens: valores + posicion). Al logit se suma un sesgo aprendido
+    de la posicion RELATIVA (dx, dy) pixel->punto, para que pueda aprender p.ej. 'viento arriba'."""
+
+    def __init__(self, n_in, grid, out=16, d=64, heads=4):
+        super().__init__()
+        qpos = grid[0].reshape(-1, 2)                                      # (P, 2) en coords [-1, 1]
+        gy, gx = torch.meshgrid(torch.linspace(-1, 1, 17), torch.linspace(-1, 1, 13), indexing='ij')
+        kpos = torch.stack([gx, gy], -1).reshape(-1, 2)                    # (N, 2), mismo orden que g
+        self.register_buffer('qpos', qpos)
+        self.register_buffer('kpos', kpos)
+        self.register_buffer('rel', qpos[:, None] - kpos[None])            # (P, N, 2)
+        self.h, self.dk = heads, d // heads
+        self.bias = nn.Sequential(nn.Linear(2, 32), nn.GELU(), nn.Linear(32, heads))
+        self.tok = nn.Sequential(nn.Linear(n_in + 2, d), nn.GELU(), nn.LayerNorm(d))
+        self.qin = nn.Sequential(nn.Linear(n_in + 2, d), nn.GELU(), nn.LayerNorm(d))
+        self.k, self.v, self.q = nn.Linear(d, d), nn.Linear(d, d), nn.Linear(d, d)
+        self.o = nn.Linear(d, out)
+
+    def forward(self, g, dyn):
+        B = len(g)
+        t = torch.cat([g.flatten(2).transpose(1, 2), self.kpos.expand(B, -1, -1)], -1)
+        t = self.tok(t)                                                    # (B, N, d)
+        qi = torch.cat([dyn.flatten(1, 2).flatten(2).transpose(1, 2), self.qpos.expand(B, -1, -1)], -1)
+        qi = self.qin(qi)                                                  # (B, P, d)
+        sp = lambda x: x.view(B, -1, self.h, self.dk).transpose(1, 2)     # (B, h, *, dk)
+        q, k, v = sp(self.q(qi)), sp(self.k(t)), sp(self.v(t))
+        logits = q @ k.transpose(-1, -2) / self.dk ** 0.5 + self.bias(self.rel).permute(2, 0, 1)
+        o = (logits.softmax(-1) @ v).transpose(1, 2).reshape(B, -1, self.h * self.dk)
+        return self.o(o).transpose(1, 2).reshape(B, -1, H, W)             # (B, out, 70, 35)
+
+
 class Downscaler(nn.Module):
     """Entrada comun para todos los modelos:
     dyn (B, 3, 4, 70, 35) = GFS normalizado e interpolado, s (B, n_scalar).
     Salida (B, 70, 35, 4) = residuo normalizado respecto de la base (climatologia o GFS)."""
 
-    def __init__(self, kind, static, n_scalar, w, aux, n_learned=8, n_t=3, p=0.0, ctx=False):
+    def __init__(self, kind, static, n_scalar, w, aux, n_learned=8, n_t=3, p=0.0, ctx=False,
+                 ctx_map='none', grid=None, n_map=16):
         super().__init__()
         self.kind = kind
+        self.cmap = {'none': None,
+                     'conv': lambda: ConvCtxMap(4 * n_t, grid, n_map),
+                     'attn': lambda: XAttnCtx(4 * n_t, grid, n_map)}[ctx_map]
+        self.cmap = self.cmap() if self.cmap else None
+        extra = n_map if self.cmap is not None else 0
         # ctx: codificador del GFS COMPLETO (17x13). La interpolacion a la grilla WRF solo usa los
         # 8x4 puntos GFS que caen dentro del dominio; aqui entra el resto (flujo de gran escala).
         self.ctx = nn.Sequential(
@@ -181,11 +239,11 @@ class Downscaler(nn.Module):
         self.learned = nn.Parameter(torch.zeros(1, n_learned, H, W))      # sesgo espacial aprendido
         ns = static.shape[0] + n_learned
         if kind == 'unet':
-            self.core = UNet(4 * n_t + ns, 4, w, n_scalar, aux, p=p)
+            self.core = UNet(4 * n_t + ns + extra, 4, w, n_scalar, aux, p=p)
         elif kind == 'convlstm':
             self.ch = max(16, w // 2)
             self.cell = ConvLSTMCell(4 + ns, self.ch)
-            self.core = UNet(self.ch + ns, 4, w, n_scalar, aux, p=p)
+            self.core = UNet(self.ch + ns + extra, 4, w, n_scalar, aux, p=p)
         else:
             raise ValueError(kind)
 
@@ -200,6 +258,8 @@ class Downscaler(nn.Module):
             for k in range(dyn.shape[1]):
                 h, c = self.cell(torch.cat([dyn[:, k], st], 1), (h, c))
             x = torch.cat([h, st], 1)
+        if self.cmap is not None:
+            x = torch.cat([x, self.cmap(g, dyn)], 1)
         x = F.pad(x, (0, PAD_W - W, 0, PAD_H - H), mode='replicate')
         out, aux = self.core(x, s, cx)
         out = out[..., :H, :W].permute(0, 2, 3, 1)
@@ -309,7 +369,8 @@ def train(a):
     Dtr, Dte = interp(Wtr, grid), interp(Wte, grid)
     # GFS completo para el codificador de contexto: (n, L*4, 17, 13), mismo orden que dyn
     to_g = lambda Wn: np.ascontiguousarray(Wn.transpose(0, 1, 4, 2, 3).reshape(len(Wn), -1, 17, 13))
-    Gtr, Gte = (to_g(Wtr), to_g(Wte)) if a.ctx else (None, None)
+    use_g = a.ctx or a.ctx_map != 'none'
+    Gtr, Gte = (to_g(Wtr), to_g(Wte)) if use_g else (None, None)
     del Wtr, Wte
     Str, Ste = scalars(ttr, a.doy), scalars(tte, a.doy)
 
@@ -342,7 +403,7 @@ def train(a):
         n = len(Dtr)
         Dp, Sp = np.concatenate([Dtr, Dte]), np.concatenate([Str, Ste])
         Bp = np.concatenate([base_tr, base_te])
-        Gp = np.concatenate([Gtr, Gte]) if a.ctx else None
+        Gp = np.concatenate([Gtr, Gte]) if use_g else None
         Yp = np.concatenate([Yp, np.load(src / 'test_pred.npy')])
         pool = np.concatenate([fit_idx, *extra, n + np.arange(len(Dte))])
         print(f'pseudo-etiquetas de {a.pseudo}: {len(pool) - len(fit_idx)} horas extra '
@@ -363,7 +424,7 @@ def train(a):
 
     static = static_maps(st)
     model = Downscaler(a.model, static, Str.shape[1], a.width, a.aux_dem, n_t=len(lags), p=a.dropout,
-                       ctx=a.ctx).to(dev)
+                       ctx=a.ctx, ctx_map=a.ctx_map, grid=grid).to(dev)
     n_params = sum(p.numel() for p in model.parameters())
     print(f'{a.name} · {a.model} · target={a.target} · {n_params / 1e6:.2f} M params · {dev}')
 
@@ -432,7 +493,7 @@ def train(a):
         write_submission(P, tte, out_dir / 'submission.csv')
     if not a.quick:
         log_result({'name': a.name, 'model': a.model, 'target': a.target, 'aux_dem': a.aux_dem,
-                    'doy': a.doy, 'width': a.width, 'lags': a.lags.replace(',', ' '), 'recency': a.recency, 'fit_from': a.fit_from, 'dropout': a.dropout, 'pseudo': a.pseudo, 'ctx': a.ctx, 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
+                    'doy': a.doy, 'width': a.width, 'lags': a.lags.replace(',', ' '), 'recency': a.recency, 'fit_from': a.fit_from, 'dropout': a.dropout, 'pseudo': a.pseudo, 'ctx': a.ctx, 'ctx_map': a.ctx_map, 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
                     'bs': a.bs, 'ema': a.ema, 'loss_w': a.loss_w, 'seed': a.seed, 'full': a.full,
                     'best_epoch': best_ep, 'val_score': metrics['val_score'],
                     **{f'rmse_{v}': per_var.get(v) for v in VARS}, 'params': n_params,
@@ -492,6 +553,8 @@ if __name__ == '__main__':
     p.add_argument('--dropout', type=float, default=0.0, help='Dropout2d en los bloques de la U-Net')
     p.add_argument('--ctx', action='store_true',
                    help='codificador del GFS completo 17x13 inyectado en el cuello de la U-Net')
+    p.add_argument('--ctx-map', default='none', choices=['none', 'conv', 'attn'],
+                   help='contexto espacial del GFS completo: conv (CNN dilatada) o attn (atencion cruzada)')
     p.add_argument('--pseudo', default='', help='corrida/ensemble cuyas predicciones sirven de '
                    'pseudo-etiquetas (test_pred.npy; y val_pred.npy si no es --full)')
     p.add_argument('--recency', type=float, default=0,
