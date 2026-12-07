@@ -28,6 +28,8 @@ Las heladas son el ejemplo del repo. La rancha usa las mismas variables del mode
 - Sobre 4 000 m, la T media suele ser < 7 °C y la regla casi no marca infección: el producto debe decir "sin riesgo por frío".
 - El riesgo sigue un ciclo diario (más alto de noche y madrugada) y baja de marzo a junio.
 - Datos: entrenamiento 18 feb–30 jun 2024; el objetivo es el modelo WRF, no estaciones [V: Kaggle Data].
+- Como decisión, el GFS interpolado con HR > 90 % acierta 0,5 % de las ventanas de 24 h con infección del WRF (POD 0,005; con 85 % sube a 0,15 pero con 72 % de falsas alarmas; `07`, sección 5). El POD del modelo del equipo está por medir.
+- Los pueblos de la app están a 2 293, 2 871, 3 644 y 4 033 m (píxel del modelo); los dos más altos tendrán alertas verdes casi siempre, por frío.
 
 ## 5b. Qué exige el diseño del producto (fuentes)
 - Salida simple y visual: el analfabetismo, sobre todo en mayores de 50 años, limita las herramientas, y el celular se usa sobre todo para llamadas [V: Pérez Barrera et al., 2024, pp. 18-19].

@@ -15,12 +15,16 @@ Etiquetas: **[V]** verificado en texto completo o en los datos; **[T]** tesis de
 | 7. Eficiencia para uso en tiempo real | La tesis reporta 13 MB y 0,08 s por día simulado frente al WRF (2.306 GB; 386 s), pero es inconsistente con su propio texto (p. 76: 31.306 GB) | Tesis (2026), pp. 75–77 | [T] **no se usa**; el equipo mide su propio modelo |
 | 8. Limitaciones a declarar | Falta corrección de sesgo con estaciones; el entrenamiento no cubre otros años ni anomalías de El Niño/La Niña | Tesis (2026), p. 79; entrenamiento 18 feb–30 jun 2024 (Kaggle Data) | [T] coherente con los datos |
 | 9. Evaluación | Se mide por el desempeño en la decisión (inicios CARAH detectados, falsas alarmas, aciertos) además del error de HR/T | `analisis_datos_carah.py`; Nitha et al., 2025 (pp. 7, 10) para POD, FAR y CSI; Hazra y Padmanaban, 2023 (p. 315): una regla fija mejora con ajuste local | [V] método; el ajuste local de CARAH no es posible sin observaciones |
+| 10. Modelo y su evaluación (7 dic) | El modelo de Kaggle es un ensemble de U-Net y ConvLSTM que predice el residuo sobre el GFS interpolado; la U-Net con predictores no espaciales en el cuello de botella viene de Doury et al. (2023). Los puntajes de Kaggle subieron al sumar configuraciones distintas (0,49430 a 0,49761). La métrica de Kaggle (RMSE normalizado) no mide la decisión: la línea base de decisión es POD 0,005 con HR > 90 % | `train/experimentos.py`; Kaggle (leaderboard); Doury et al., 2023; `verificacion_carah.py` | [V] código y datos; el modelo aún no se mide por decisión |
 
 ## 2. Vacíos declarados
 - La regla CARAH no está validada para Áncash (Wu et al. 2023 es de China). Se presenta como regla externa y se declara.
 - No hay estudio de rancha en la Cordillera Blanca en Scopus ni IEEE (búsquedas del 5 dic 2026).
 - El WRF es la referencia del reto, no una observación; sin estaciones no se puede medir el error real.
 - Los datos de entrenamiento cubren febrero–junio; la demo de diciembre extrapola.
+- El producto del repo aún no ejecuta el modelo de Kaggle (usa la CNN del starter y falta `norm_stats.npz`); hasta integrarlo, el eslabón 10 no llega al usuario y la regla 7d de las Bases no se cumple.
+- El margen de HR del semáforo (85 %) es provisional; sobre el GFS interpolado produce 72 % de falsas alarmas (`07`, sección 5) y no se ha calibrado con el error del modelo.
+- La validación local son 15 días de junio; la tabla pública de Kaggle usa ~30 % del test de julio–agosto. Ninguna de las dos mide el desempeño en diciembre.
 
 ## 3. Fuentes incorporadas el 5 dic 2026 (leídas en texto completo; indexación a nivel de revista en Scopus o IEEE Xplore, 2022–2026)
 | Eslabón | Fuente | DOI | Archivo en `paper/` |

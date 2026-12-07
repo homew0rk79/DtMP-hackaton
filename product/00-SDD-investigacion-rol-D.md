@@ -31,7 +31,7 @@ Esta sección manda sobre las secciones 1–13 (histórico del diseño) cuando s
 
 ### 0.3 Entradas
 - `D:\hack-ai\Data\{train,test,static}.npz` y `sample_submission.csv`; Kaggle: https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/overview y `/data` (requiere navegador; WebFetch solo devuelve metadatos).
-- `D:\hack-ai\organizacion\` (El reto, Bases v1.2, guía de Kaggle) y `DtMP-hackaton\{README.md, REPORTE_PRODUCTO.md, app/}`.
+- `D:\hack-ai\organizacion\` (El reto, Bases, guía de Kaggle; la copia en `docs-general/` es la v1.3 del 24 nov) y `DtMP-hackaton\{README.md, REPORTE_PRODUCTO.md, app/}`.
 - `paper/*.pdf`: descargas manuales con el proxy institucional (Scopus: scopus.pucp.elogim.com; IEEE: ieeexplore.pucp.elogim.com). Wiley, Taylor & Francis y ScienceDirect piden captcha: no se sortea; Jorge descarga.
 
 ### 0.4 Pasos (orden)
@@ -306,4 +306,23 @@ Cada ficha incluye: referencia APA 7, DOI, base donde se halló, hallazgo clave 
 - D9 se mantiene: nada en `product/` afirma una relación entre el conjunto de datos de la competencia y la tesis, ni cita el artículo de datos de 2025. El `README.md` de la raíz sí lo cita (línea 131) y queda fuera de esta carpeta: lo decide Jorge.
 - Perez 2022: indexación comprobada a nivel de revista, no de artículo; así se declara en ficha e INDICE.
 - Pendiente: los [COMPLETAR] de otros roles (cifras del modelo, hardware, tiempos).
+
+## 27. Revisión del repositorio completo y actualización (7 dic 2026, 17:00 Lima)
+Alcance: `train/` (experimentos, GBM, rondas 3 a 17), `app/` (inferencia, API, regla CARAH, frontend), `CONTRATO.md`, `docs-general/`, ramas locales y remotas, y el leaderboard público de Kaggle. Sin commit ni push; solo cambian archivos de `product/`.
+
+**Qué hay ahora en el repo (fuente de cada cifra en `06`, filas R1 a R10).**
+- Modelo: ensemble de 36 redes (U-Net y ConvLSTM, residuo sobre GFS interpolado, EMA, pérdida alineada con la métrica). Kaggle público: 0,49761, puesto 49 de 78 (el líder: 0,53397). Validación local: 0,3894 (U-Net sola, ancho 96), 0,4010 (24 modelos), 0,4027 (con contexto); cifras tomadas de comentarios de scripts porque `runs/` no está en el repo.
+- Producto: API con `/api/rancha` y `/api/rancha/mapa`, regla CARAH en `app/scripts/rancha.py`, frontend con "Mi alerta", "Mapa" y "Vista técnica", cuatro pueblos (2 293 a 4 033 m).
+
+**Hallazgos nuevos (decididos por el investigador; ver `03`, `08`, `09`).**
+1. *Bloqueante.* `app/inferencia.py` y `models/modelo.pt` son la CNN del starter (143 956 parámetros; coincide con los 579 697 bytes del archivo); `app/ejemplo_producto.py` sigue llamando a un `predecir()` de relleno; falta `models/norm_stats.npz`. El modelo de Kaggle es otro. Con la regla 7d de las Bases (descalificación) esto debe resolverse antes del cierre del 8 dic, o el reporte y el guion no pueden decir "mismo modelo".
+2. La regla CARAH de `app/scripts/rancha.py` y la de `analisis_datos_carah.py` coinciden (0 diferencias en 6 000 comparaciones: 3 000 series aleatorias × 2 umbrales).
+3. Línea base por decisión (nuevo `verificacion_carah.py`, `07` sección 5): GFS interpolado con HR > 90 % tiene POD 0,005, FAR 0,73, CSI 0,005 (116 días); con 85 %, POD 0,15 y FAR 0,72; con 80 %, POD 0,53 y FAR 0,83. El margen del semáforo (85 %) es provisional.
+4. El ensemble pesa del orden de 2 GB en float32 (estimación por conteo de parámetros desde el código): excede los 100 MB de GitHub. `train/submission_notebook.ipynb` no existe. `requirements.txt` no lista `fastapi` ni `uvicorn`. `gfs_forecast.py` trae solo 2 horas pasadas por defecto y varios modelos usan 3 pasadas y 3 futuras.
+5. Pseudo-etiquetado (`ronda15.sh`) y contexto espacial (`ronda17.sh`): no hay resultados en el repo; no se declaran.
+6. La búsqueda de dos preprints de 2026 sobre suavizado de extremos con MSE (mencionados en la auditoría del 5 dic) no devolvió resultados; se retiran del argumento y la brecha métrica-decisión queda como hipótesis [S] a medir.
+
+**Sigue abierto.** D9 (no relacionar los datos con la tesis) contradice a Kaggle y al `README.md` de la raíz, que cita el artículo de datos (AIG 2025, 6, 100143); decide Jorge. Tiempo de inferencia, POD del modelo y submission final: Rol A/B. Texto completo del artículo AIG: no leído (captcha de ScienceDirect).
+
+**Criterios de aceptación (estado al 7 dic).** Reporte con las 6 preguntas redactadas: cumplido salvo las cifras [COMPLETAR] de Rol A/B. README con pasos de instalación: borrador, falta probarlo en máquina limpia. Guion: ajustado a los hallazgos. Documento central regenerado.
 
