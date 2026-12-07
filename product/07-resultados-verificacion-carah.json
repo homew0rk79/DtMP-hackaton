@@ -1,0 +1,253 @@
+{
+ "nota": "verdad = WRF, no observaciones; ventana = 24 h; evento = CARAH leve en la ventana",
+ "val": {
+  "n_ventanas": 14,
+  "GFS_interp": {
+   "HR>90": {
+    "0-3500m": {
+     "eventos_WRF": 648,
+     "ventanas_pixel": 14154,
+     "tasa_evento_WRF": 0.046,
+     "POD": 0.0,
+     "FAR": 1.0,
+     "CSI": 0.0
+    },
+    "3500-4000m": {
+     "eventos_WRF": 0,
+     "ventanas_pixel": 6104,
+     "tasa_evento_WRF": 0.0,
+     "POD": 0.0,
+     "FAR": 0.0,
+     "CSI": 0.0
+    },
+    "4000-4500m": {
+     "eventos_WRF": 0,
+     "ventanas_pixel": 9366,
+     "tasa_evento_WRF": 0.0,
+     "POD": 0.0,
+     "FAR": 0.0,
+     "CSI": 0.0
+    },
+    "4500-6000m": {
+     "eventos_WRF": 0,
+     "ventanas_pixel": 4676,
+     "tasa_evento_WRF": 0.0,
+     "POD": 0.0,
+     "FAR": 0.0,
+     "CSI": 0.0
+    },
+    "todo": {
+     "eventos_WRF": 648,
+     "POD": 0.0,
+     "FAR": 1.0,
+     "CSI": 0.0
+    }
+   },
+   "HR>85": {
+    "0-3500m": {
+     "eventos_WRF": 648,
+     "ventanas_pixel": 14154,
+     "tasa_evento_WRF": 0.046,
+     "POD": 0.23,
+     "FAR": 0.144,
+     "CSI": 0.221
+    },
+    "3500-4000m": {
+     "eventos_WRF": 0,
+     "ventanas_pixel": 6104,
+     "tasa_evento_WRF": 0.0,
+     "POD": 0.0,
+     "FAR": 1.0,
+     "CSI": 0.0
+    },
+    "4000-4500m": {
+     "eventos_WRF": 0,
+     "ventanas_pixel": 9366,
+     "tasa_evento_WRF": 0.0,
+     "POD": 0.0,
+     "FAR": 1.0,
+     "CSI": 0.0
+    },
+    "4500-6000m": {
+     "eventos_WRF": 0,
+     "ventanas_pixel": 4676,
+     "tasa_evento_WRF": 0.0,
+     "POD": 0.0,
+     "FAR": 0.0,
+     "CSI": 0.0
+    },
+    "todo": {
+     "eventos_WRF": 648,
+     "POD": 0.23,
+     "FAR": 0.259,
+     "CSI": 0.213
+    }
+   },
+   "HR>80": {
+    "0-3500m": {
+     "eventos_WRF": 648,
+     "ventanas_pixel": 14154,
+     "tasa_evento_WRF": 0.046,
+     "POD": 0.711,
+     "FAR": 0.397,
+     "CSI": 0.484
+    },
+    "3500-4000m": {
+     "eventos_WRF": 0,
+     "ventanas_pixel": 6104,
+     "tasa_evento_WRF": 0.0,
+     "POD": 0.0,
+     "FAR": 1.0,
+     "CSI": 0.0
+    },
+    "4000-4500m": {
+     "eventos_WRF": 0,
+     "ventanas_pixel": 9366,
+     "tasa_evento_WRF": 0.0,
+     "POD": 0.0,
+     "FAR": 1.0,
+     "CSI": 0.0
+    },
+    "4500-6000m": {
+     "eventos_WRF": 0,
+     "ventanas_pixel": 4676,
+     "tasa_evento_WRF": 0.0,
+     "POD": 0.0,
+     "FAR": 0.0,
+     "CSI": 0.0
+    },
+    "todo": {
+     "eventos_WRF": 648,
+     "POD": 0.711,
+     "FAR": 0.497,
+     "CSI": 0.418
+    }
+   }
+  }
+ },
+ "train>=24h": {
+  "n_ventanas": 116,
+  "GFS_interp": {
+   "HR>90": {
+    "0-3500m": {
+     "eventos_WRF": 4114,
+     "ventanas_pixel": 117276,
+     "tasa_evento_WRF": 0.035,
+     "POD": 0.004,
+     "FAR": 0.681,
+     "CSI": 0.004
+    },
+    "3500-4000m": {
+     "eventos_WRF": 525,
+     "ventanas_pixel": 50576,
+     "tasa_evento_WRF": 0.01,
+     "POD": 0.002,
+     "FAR": 0.957,
+     "CSI": 0.002
+    },
+    "4000-4500m": {
+     "eventos_WRF": 386,
+     "ventanas_pixel": 77604,
+     "tasa_evento_WRF": 0.005,
+     "POD": 0.023,
+     "FAR": 0.591,
+     "CSI": 0.023
+    },
+    "4500-6000m": {
+     "eventos_WRF": 69,
+     "ventanas_pixel": 38744,
+     "tasa_evento_WRF": 0.002,
+     "POD": 0.0,
+     "FAR": 0.0,
+     "CSI": 0.0
+    },
+    "todo": {
+     "eventos_WRF": 5094,
+     "POD": 0.005,
+     "FAR": 0.728,
+     "CSI": 0.005
+    }
+   },
+   "HR>85": {
+    "0-3500m": {
+     "eventos_WRF": 4114,
+     "ventanas_pixel": 117276,
+     "tasa_evento_WRF": 0.035,
+     "POD": 0.159,
+     "FAR": 0.641,
+     "CSI": 0.124
+    },
+    "3500-4000m": {
+     "eventos_WRF": 525,
+     "ventanas_pixel": 50576,
+     "tasa_evento_WRF": 0.01,
+     "POD": 0.097,
+     "FAR": 0.866,
+     "CSI": 0.06
+    },
+    "4000-4500m": {
+     "eventos_WRF": 386,
+     "ventanas_pixel": 77604,
+     "tasa_evento_WRF": 0.005,
+     "POD": 0.171,
+     "FAR": 0.855,
+     "CSI": 0.085
+    },
+    "4500-6000m": {
+     "eventos_WRF": 69,
+     "ventanas_pixel": 38744,
+     "tasa_evento_WRF": 0.002,
+     "POD": 0.087,
+     "FAR": 0.912,
+     "CSI": 0.046
+    },
+    "todo": {
+     "eventos_WRF": 5094,
+     "POD": 0.153,
+     "FAR": 0.715,
+     "CSI": 0.111
+    }
+   },
+   "HR>80": {
+    "0-3500m": {
+     "eventos_WRF": 4114,
+     "ventanas_pixel": 117276,
+     "tasa_evento_WRF": 0.035,
+     "POD": 0.572,
+     "FAR": 0.796,
+     "CSI": 0.177
+    },
+    "3500-4000m": {
+     "eventos_WRF": 525,
+     "ventanas_pixel": 50576,
+     "tasa_evento_WRF": 0.01,
+     "POD": 0.286,
+     "FAR": 0.912,
+     "CSI": 0.072
+    },
+    "4000-4500m": {
+     "eventos_WRF": 386,
+     "ventanas_pixel": 77604,
+     "tasa_evento_WRF": 0.005,
+     "POD": 0.391,
+     "FAR": 0.915,
+     "CSI": 0.075
+    },
+    "4500-6000m": {
+     "eventos_WRF": 69,
+     "ventanas_pixel": 38744,
+     "tasa_evento_WRF": 0.002,
+     "POD": 0.275,
+     "FAR": 0.943,
+     "CSI": 0.049
+    },
+    "todo": {
+     "eventos_WRF": 5094,
+     "POD": 0.525,
+     "FAR": 0.826,
+     "CSI": 0.151
+    }
+   }
+  }
+ }
+}

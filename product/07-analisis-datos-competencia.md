@@ -38,3 +38,21 @@ Otras medidas (todo el dominio): error medio absoluto del GFS interpolado frente
 1. El producto muestra por píxel las horas en periodo húmedo favorable en 24 y 48 h y distingue "bajo por frío" de "bajo por sequedad".
 2. Nivel estricto (HR > 90 %) y nivel con margen: el margen se calibra con el error de HR del modelo contra el WRF por hora del día y altitud (tarea de Rol A).
 3. El texto del video no promete ahorro de fungicida ni exactitud en campo; la cifra del demo es la comparación modelo vs GFS interpolado, rotulada como análisis propio con datos de entrenamiento.
+
+## 5. Línea base en términos de decisión: POD, FAR y CSI (cálculo propio, 7 dic 2026)
+**Qué se midió.** Para cada píxel y cada ventana de 24 h consecutivas (sin solapar), "evento" = la regla CARAH (nivel leve) marca al menos un periodo con infección. La verdad es el WRF con HR > 90 %; la predicción es el GFS interpolado con distintos umbrales de HR. Código: `verificacion_carah.py` (solo numpy; usa la misma lógica que `app/scripts/rancha.py`, con 0 diferencias en 6 000 comparaciones (3 000 series aleatorias × 2 umbrales)); resultados: `07-resultados-verificacion-carah.json`. Método de contingencia: Nitha et al. (2025, p. 7). Muestra: 116 días de `train.npz` en bloques de 24 h o más (5 094 ventanas-píxel con evento WRF) y, aparte, la validación local (16–30 jun 2024: 14 ventanas, 648 eventos, todos bajo 3 500 m).
+
+| Predicción (GFS interpolado) | POD (todo el dominio) | FAR | CSI | POD bajo 3 500 m |
+|---|---|---|---|---|
+| HR > 90 % | 0,005 | 0,73 | 0,005 | 0,004 |
+| HR > 85 % | 0,15 | 0,72 | 0,11 | 0,16 |
+| HR > 80 % | 0,53 | 0,83 | 0,15 | 0,57 |
+
+Tasa de ventanas-píxel con evento WRF por banda: 3,5 % bajo 3 500 m; 1,0 % entre 3 500 y 4 000 m; 0,5 % entre 4 000 y 4 500 m; 0,2 % sobre 4 500 m. En la validación local (solo 14 días, eventos muy correlacionados entre sí): con HR > 90 % no hay aciertos; con 85 %, POD 0,23, FAR 0,26 y CSI 0,21; con 80 %, POD 0,71, FAR 0,50 y CSI 0,42.
+
+**Lectura.**
+- **Sí:** con el umbral de 90 %, el GFS interpolado casi no ve los episodios que sí contiene el WRF (POD de 0,5 %). Es la línea base que el modelo debe superar en POD y CSI.
+- **Sí:** bajar el umbral recupera aciertos pero con muchas falsas alarmas (FAR de 0,72 a 0,83 en el conjunto largo). El margen de 85 % del producto no es gratuito; su valor debe calibrarse con el error de HR del modelo, no del GFS.
+- **No:** la validación de 14 días no sirve para estimar tasas; se usa solo para comprobar que el cálculo corre sobre el mismo corte del equipo.
+- **No:** esto no mide el modelo del equipo. Para medirlo (tarea de Rol A, 1 minuto): `python verificacion_carah.py ..\..\Data ..\runs\<ensemble>\val_pred.npy`; el archivo debe traer las horas de validación en unidades físicas (HR %, T K), como lo guarda `train/experimentos.py`.
+
