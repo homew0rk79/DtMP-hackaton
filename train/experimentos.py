@@ -138,11 +138,13 @@ class UNet(nn.Module):
         self.out = nn.Conv2d(ch[0], cout, 1)
         self.aux = nn.Conv2d(ch[0], 1, 1) if aux else None
 
-    def forward(self, x, s):
+    def forward(self, x, s, c=None):
         skips = [self.inc(x)]
         for d in self.downs:
             skips.append(d(F.max_pool2d(skips[-1], 2)))
         h = skips.pop() + self.mlp(s)[..., None, None]
+        if c is not None:                      # contexto de gran escala (GFS completo)
+            h = h + c[..., None, None]
         for up, b in zip(self.ups, self.upb):
             h = b(torch.cat([up(h), skips.pop()], 1))
         return self.out(h), (self.aux(h) if self.aux is not None else None)
@@ -165,9 +167,16 @@ class Downscaler(nn.Module):
     dyn (B, 3, 4, 70, 35) = GFS normalizado e interpolado, s (B, n_scalar).
     Salida (B, 70, 35, 4) = residuo normalizado respecto de la base (climatologia o GFS)."""
 
-    def __init__(self, kind, static, n_scalar, w, aux, n_learned=8, n_t=3, p=0.0):
+    def __init__(self, kind, static, n_scalar, w, aux, n_learned=8, n_t=3, p=0.0, ctx=False):
         super().__init__()
         self.kind = kind
+        # ctx: codificador del GFS COMPLETO (17x13). La interpolacion a la grilla WRF solo usa los
+        # 8x4 puntos GFS que caen dentro del dominio; aqui entra el resto (flujo de gran escala).
+        self.ctx = nn.Sequential(
+            nn.Conv2d(4 * n_t, 32, 3, padding=1), nn.GELU(),
+            nn.Conv2d(32, 64, 3, stride=2, padding=1), nn.GELU(),          # 17x13 -> 9x7
+            nn.Flatten(), nn.Linear(64 * 9 * 7, 256), nn.GELU(),
+            nn.Linear(256, w * 8)) if ctx else None                       # canales del cuello
         self.register_buffer('static', torch.from_numpy(static)[None])
         self.learned = nn.Parameter(torch.zeros(1, n_learned, H, W))      # sesgo espacial aprendido
         ns = static.shape[0] + n_learned
@@ -180,8 +189,9 @@ class Downscaler(nn.Module):
         else:
             raise ValueError(kind)
 
-    def forward(self, dyn, s):
+    def forward(self, dyn, s, g=None):
         B = dyn.shape[0]
+        cx = self.ctx(g) if self.ctx is not None else None   # ojo: 'c' es el estado de la LSTM
         st = torch.cat([self.static, self.learned], 1).expand(B, -1, -1, -1)
         if self.kind == 'unet':
             x = torch.cat([dyn.flatten(1, 2), st], 1)
@@ -191,7 +201,7 @@ class Downscaler(nn.Module):
                 h, c = self.cell(torch.cat([dyn[:, k], st], 1), (h, c))
             x = torch.cat([h, st], 1)
         x = F.pad(x, (0, PAD_W - W, 0, PAD_H - H), mode='replicate')
-        out, aux = self.core(x, s)
+        out, aux = self.core(x, s, cx)
         out = out[..., :H, :W].permute(0, 2, 3, 1)
         return out, (aux[..., :H, :W] if aux is not None else None)
 
@@ -210,12 +220,13 @@ def reference(Ytr, ttr):
     return np.sqrt(((clim[hour(ttr[val])] - Ytr[val]) ** 2).mean(axis=(0, 1, 2)))
 
 
-def predict(model, D, S, base, r_mu, r_sd, dev, bs=64):
+def predict(model, D, S, base, r_mu, r_sd, dev, G=None, bs=64):
     model.eval()
     out = []
     with torch.no_grad():
         for s in range(0, len(D), bs):
-            o, _ = model(torch.from_numpy(D[s:s + bs]).to(dev), torch.from_numpy(S[s:s + bs]).to(dev))
+            g = torch.from_numpy(G[s:s + bs]).to(dev) if G is not None else None
+            o, _ = model(torch.from_numpy(D[s:s + bs]).to(dev), torch.from_numpy(S[s:s + bs]).to(dev), g)
             out.append(o.float().cpu().numpy())
     return base + r_mu + np.concatenate(out) * r_sd
 
@@ -293,8 +304,13 @@ def train(a):
     lags = [int(v) for v in a.lags.split(',')]
     assert 0 in lags, '--lags debe incluir 0 (la hora t)'
     i0 = lags.index(0)
-    Dtr = interp((windows(Xtr, ttr, lags) - mu_x) / sd_x, grid)
-    Dte = interp((windows(Xte, tte, lags) - mu_x) / sd_x, grid)
+    Wtr = (windows(Xtr, ttr, lags) - mu_x) / sd_x               # (n, L, 17, 13, 4) normalizado
+    Wte = (windows(Xte, tte, lags) - mu_x) / sd_x
+    Dtr, Dte = interp(Wtr, grid), interp(Wte, grid)
+    # GFS completo para el codificador de contexto: (n, L*4, 17, 13), mismo orden que dyn
+    to_g = lambda Wn: np.ascontiguousarray(Wn.transpose(0, 1, 4, 2, 3).reshape(len(Wn), -1, 17, 13))
+    Gtr, Gte = (to_g(Wtr), to_g(Wte)) if a.ctx else (None, None)
+    del Wtr, Wte
     Str, Ste = scalars(ttr, a.doy), scalars(tte, a.doy)
 
     # Base sobre la que el modelo predice el residuo
@@ -314,7 +330,7 @@ def train(a):
     # modo validacion, tambien las de validacion: simula el escenario final), etiquetadas con
     # las predicciones de un ensemble. Adapta el modelo a la distribucion de esas horas.
     # La validacion se sigue midiendo contra Ytr real (pv usa Dtr/Ytr, no la bolsa).
-    Dp, Sp, Bp, Yp, pool = Dtr, Str, base_tr, Ytr, fit_idx
+    Dp, Sp, Bp, Yp, Gp, pool = Dtr, Str, base_tr, Ytr, Gtr, fit_idx
     if a.pseudo:
         assert p_fit is None, '--pseudo no se combina con --recency'
         src = RUNS / a.pseudo
@@ -326,6 +342,7 @@ def train(a):
         n = len(Dtr)
         Dp, Sp = np.concatenate([Dtr, Dte]), np.concatenate([Str, Ste])
         Bp = np.concatenate([base_tr, base_te])
+        Gp = np.concatenate([Gtr, Gte]) if a.ctx else None
         Yp = np.concatenate([Yp, np.load(src / 'test_pred.npy')])
         pool = np.concatenate([fit_idx, *extra, n + np.arange(len(Dte))])
         print(f'pseudo-etiquetas de {a.pseudo}: {len(pool) - len(fit_idx)} horas extra '
@@ -345,7 +362,8 @@ def train(a):
     LW = torch.tensor(lw, dtype=torch.float32, device=dev)
 
     static = static_maps(st)
-    model = Downscaler(a.model, static, Str.shape[1], a.width, a.aux_dem, n_t=len(lags), p=a.dropout).to(dev)
+    model = Downscaler(a.model, static, Str.shape[1], a.width, a.aux_dem, n_t=len(lags), p=a.dropout,
+                       ctx=a.ctx).to(dev)
     n_params = sum(p.numel() for p in model.parameters())
     print(f'{a.name} · {a.model} · target={a.target} · {n_params / 1e6:.2f} M params · {dev}')
 
@@ -368,7 +386,8 @@ def train(a):
             x = torch.from_numpy(Dp[b]).to(dev)
             sc = torch.from_numpy(Sp[b]).to(dev)
             y = torch.from_numpy((Yp[b] - Bp[b] - r_mu) / r_sd).float().to(dev)
-            out, aux = model(x, sc)
+            g = torch.from_numpy(Gp[b]).to(dev) if Gp is not None else None
+            out, aux = model(x, sc, g)
             loss = (((out - y) ** 2).mean((0, 1, 2)) * LW).mean()
             if aux is not None:
                 loss = loss + a.aux_w * F.mse_loss(aux, dem_t.expand_as(aux))
@@ -386,7 +405,8 @@ def train(a):
             if stop:
                 break
             continue
-        pv = predict(evm, Dtr[val_idx], Str[val_idx], base_tr[val_idx], r_mu, r_sd, dev)
+        pv = predict(evm, Dtr[val_idx], Str[val_idx], base_tr[val_idx], r_mu, r_sd, dev,
+                     G=Gtr[val_idx] if Gtr is not None else None)
         sc_val, pvar = score(pv, Ytr[val_idx], clim_rmse)
         if sc_val > best:
             best, best_ep, per_var = sc_val, ep + 1, pvar
@@ -398,7 +418,7 @@ def train(a):
 
     if best_state is not None:
         evm.load_state_dict(best_state)
-    P = predict(evm, Dte, Ste, base_te, r_mu, r_sd, dev)
+    P = predict(evm, Dte, Ste, base_te, r_mu, r_sd, dev, G=Gte)
 
     torch.save(evm.state_dict(), out_dir / 'model.pt')
     np.savez(out_dir / 'stats.npz', mu_x=mu_x, sd_x=sd_x, r_mu=r_mu, r_sd=r_sd,
@@ -412,7 +432,7 @@ def train(a):
         write_submission(P, tte, out_dir / 'submission.csv')
     if not a.quick:
         log_result({'name': a.name, 'model': a.model, 'target': a.target, 'aux_dem': a.aux_dem,
-                    'doy': a.doy, 'width': a.width, 'lags': a.lags.replace(',', ' '), 'recency': a.recency, 'fit_from': a.fit_from, 'dropout': a.dropout, 'pseudo': a.pseudo, 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
+                    'doy': a.doy, 'width': a.width, 'lags': a.lags.replace(',', ' '), 'recency': a.recency, 'fit_from': a.fit_from, 'dropout': a.dropout, 'pseudo': a.pseudo, 'ctx': a.ctx, 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
                     'bs': a.bs, 'ema': a.ema, 'loss_w': a.loss_w, 'seed': a.seed, 'full': a.full,
                     'best_epoch': best_ep, 'val_score': metrics['val_score'],
                     **{f'rmse_{v}': per_var.get(v) for v in VARS}, 'params': n_params,
@@ -470,6 +490,8 @@ if __name__ == '__main__':
     p.add_argument('--lags', default='2,1,0',
                    help='horas de GFS que entran, como t-lag; negativo = futuro. Ej: 6,3,2,1,0,-1,-2,-3,-6')
     p.add_argument('--dropout', type=float, default=0.0, help='Dropout2d en los bloques de la U-Net')
+    p.add_argument('--ctx', action='store_true',
+                   help='codificador del GFS completo 17x13 inyectado en el cuello de la U-Net')
     p.add_argument('--pseudo', default='', help='corrida/ensemble cuyas predicciones sirven de '
                    'pseudo-etiquetas (test_pred.npy; y val_pred.npy si no es --full)')
     p.add_argument('--recency', type=float, default=0,
