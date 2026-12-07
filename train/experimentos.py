@@ -310,6 +310,27 @@ def train(a):
     r_sd = R.std((0, 1, 2)).astype(np.float32)
     del R
 
+    # Bolsa de entrenamiento. Con --pseudo se suman horas SIN etiqueta real (las del test y, en
+    # modo validacion, tambien las de validacion: simula el escenario final), etiquetadas con
+    # las predicciones de un ensemble. Adapta el modelo a la distribucion de esas horas.
+    # La validacion se sigue midiendo contra Ytr real (pv usa Dtr/Ytr, no la bolsa).
+    Dp, Sp, Bp, Yp, pool = Dtr, Str, base_tr, Ytr, fit_idx
+    if a.pseudo:
+        assert p_fit is None, '--pseudo no se combina con --recency'
+        src = RUNS / a.pseudo
+        Yp = Ytr.copy()
+        extra = []
+        if not a.full:
+            Yp[val_idx] = np.load(src / 'val_pred.npy')[:len(val_idx)]   # [:n] por --quick
+            extra.append(val_idx)
+        n = len(Dtr)
+        Dp, Sp = np.concatenate([Dtr, Dte]), np.concatenate([Str, Ste])
+        Bp = np.concatenate([base_tr, base_te])
+        Yp = np.concatenate([Yp, np.load(src / 'test_pred.npy')])
+        pool = np.concatenate([fit_idx, *extra, n + np.arange(len(Dte))])
+        print(f'pseudo-etiquetas de {a.pseudo}: {len(pool) - len(fit_idx)} horas extra '
+              f'sobre {len(fit_idx)} reales')
+
     # Peso de cada variable en la perdida. 'metric': la metrica divide el RMSE entre el de la
     # climatologia, asi que el error en unidades fisicas se escala por clim_rmse (calculado
     # SOLO con las horas de entrenamiento, para no filtrar la validacion).
@@ -330,7 +351,7 @@ def train(a):
 
     dem_t = torch.from_numpy(static[:1]).to(dev)[None]                     # (1, 1, 70, 35)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.wd)
-    steps = a.epochs * int(np.ceil(len(fit_idx) / a.bs))
+    steps = a.epochs * int(np.ceil(len(pool) / a.bs))
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps)
     # EMA: copia del modelo con el promedio movil de los pesos; es la que se evalua y se guarda
     ema = copy.deepcopy(model).eval() if a.ema > 0 else None
@@ -340,13 +361,13 @@ def train(a):
     for ep in range(a.epochs):
         model.train()
         t0 = time.time()
-        perm = (rng.choice(fit_idx, size=len(fit_idx), p=p_fit) if p_fit is not None
-                else rng.permutation(fit_idx))
+        perm = (rng.choice(pool, size=len(pool), p=p_fit) if p_fit is not None
+                else rng.permutation(pool))
         for s in range(0, len(perm), a.bs):
             b = np.sort(perm[s:s + a.bs])
-            x = torch.from_numpy(Dtr[b]).to(dev)
-            sc = torch.from_numpy(Str[b]).to(dev)
-            y = torch.from_numpy((Ytr[b] - base_tr[b] - r_mu) / r_sd).float().to(dev)
+            x = torch.from_numpy(Dp[b]).to(dev)
+            sc = torch.from_numpy(Sp[b]).to(dev)
+            y = torch.from_numpy((Yp[b] - Bp[b] - r_mu) / r_sd).float().to(dev)
             out, aux = model(x, sc)
             loss = (((out - y) ** 2).mean((0, 1, 2)) * LW).mean()
             if aux is not None:
@@ -391,7 +412,7 @@ def train(a):
         write_submission(P, tte, out_dir / 'submission.csv')
     if not a.quick:
         log_result({'name': a.name, 'model': a.model, 'target': a.target, 'aux_dem': a.aux_dem,
-                    'doy': a.doy, 'width': a.width, 'lags': a.lags.replace(',', ' '), 'recency': a.recency, 'fit_from': a.fit_from, 'dropout': a.dropout, 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
+                    'doy': a.doy, 'width': a.width, 'lags': a.lags.replace(',', ' '), 'recency': a.recency, 'fit_from': a.fit_from, 'dropout': a.dropout, 'pseudo': a.pseudo, 'epochs': a.epochs, 'stop_at': a.stop_at, 'lr': a.lr, 'wd': a.wd,
                     'bs': a.bs, 'ema': a.ema, 'loss_w': a.loss_w, 'seed': a.seed, 'full': a.full,
                     'best_epoch': best_ep, 'val_score': metrics['val_score'],
                     **{f'rmse_{v}': per_var.get(v) for v in VARS}, 'params': n_params,
@@ -421,13 +442,15 @@ def ensemble(names, out_name):
     _, Ytr, ttr, _, tte, _ = load()
     val = ttr >= VAL_START
     vals = [RUNS / n / 'val_pred.npy' for n in names]
+    out_dir = RUNS / out_name
+    out_dir.mkdir(parents=True, exist_ok=True)
     if all(p.exists() for p in vals):
         pv = np.mean([np.load(p) for p in vals], 0)
         if len(pv) == val.sum():
             print('Ensemble val:', score(pv, Ytr[val], reference(Ytr, ttr)))
+            np.save(out_dir / 'val_pred.npy', pv.astype(np.float32))   # sirve para --pseudo
     P = np.mean([np.load(RUNS / n / 'test_pred.npy') for n in names], 0)
-    out_dir = RUNS / out_name
-    out_dir.mkdir(parents=True, exist_ok=True)
+    np.save(out_dir / 'test_pred.npy', P.astype(np.float32))
     (out_dir / 'members.json').write_text(json.dumps(names))
     write_submission(P, tte, out_dir / 'submission.csv')
 
@@ -447,6 +470,8 @@ if __name__ == '__main__':
     p.add_argument('--lags', default='2,1,0',
                    help='horas de GFS que entran, como t-lag; negativo = futuro. Ej: 6,3,2,1,0,-1,-2,-3,-6')
     p.add_argument('--dropout', type=float, default=0.0, help='Dropout2d en los bloques de la U-Net')
+    p.add_argument('--pseudo', default='', help='corrida/ensemble cuyas predicciones sirven de '
+                   'pseudo-etiquetas (test_pred.npy; y val_pred.npy si no es --full)')
     p.add_argument('--recency', type=float, default=0,
                    help='vida media en dias del muestreo por recencia (0 = uniforme)')
     p.add_argument('--fit-from', default='', help='entrena solo desde esta fecha, ej. 2024050100')
