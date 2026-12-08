@@ -69,7 +69,7 @@ export default function App() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [intento, setIntento] = useState(0); // cambia con "Reintentar" para volver a pedir los datos
-  // Pueblo elegido: se comparte entre Mi alerta y el Mapa, y se recuerda en el celular
+  // Pueblo de Mi alerta: se recuerda en el celular (el Mapa solo lo lee, no lo cambia)
   const [zona, setZona] = useState<string | null>(leerZonaGuardada);
 
   // Navegación: atrás/adelante del navegador, enlaces y botones cambian el hash
@@ -106,12 +106,6 @@ export default function App() {
   function elegirZona(nombre: string) {
     setZona(nombre);
     guardarZona(nombre);
-  }
-
-  /** Desde el mapa: elegir el pueblo y abrir Mi alerta. */
-  function abrirZona(nombre: string) {
-    elegirZona(nombre);
-    irA("alerta");
   }
 
   return (
@@ -165,7 +159,7 @@ export default function App() {
         ) : pestana === "tecnico" ? (
           <VistaTecnica onError={avisarError} />
         ) : pestana === "mapa" ? (
-          <MapaRancha onAbrirZona={abrirZona} />
+          <MapaRancha />
         ) : (
           <MiAlerta estado={estado} zona={zona} onZona={elegirZona} />
         )}

@@ -1,13 +1,9 @@
 // Mi alerta: semáforo de rancha (regla CARAH) para el pueblo elegido. Pantalla por defecto.
-// Pensada para baja alfabetización: pocas palabras, letra grande, colores e íconos.
 // No usa ni pide la ubicación del usuario: el pueblo se elige de una lista.
 import { useEffect, useState } from "react";
 import { api, type ColorRancha, type Estado, type Rancha, type Zona } from "../api";
 import * as f from "../formato";
 
-// ---------------------------------------------------------------------------
-// Pueblo recordado en el celular (localStorage puede fallar: modo privado, bloqueado, etc.)
-// ---------------------------------------------------------------------------
 const CLAVE_ZONA = "rancha.zona";
 
 export function leerZonaGuardada(): string | null {
@@ -147,7 +143,47 @@ export default function MiAlerta({
         <p>{alerta?.limitaciones ?? "No predice lluvia ni mojado de hoja. La regla CARAH no está validada en Áncash. No es un diagnóstico."}</p>
         {estado?.actualizado && <p>Actualizado {f.actualizado(estado.actualizado)}</p>}
       </footer>
+      {alerta && <Detalles alerta={alerta} />}
     </div>
+  );
+}
+
+/** Desplegable con el rango de humedad y temperatura del pueblo. Cerrado por defecto. */
+function Detalles({ alerta }: { alerta: Rancha }) {
+  const d = alerta.detalle;
+  if (!d) return null;
+  const rango = ([min, max]: [number, number], unidad: string) =>
+    `${Math.round(min)} a ${Math.round(max)} ${unidad}`;
+
+  return (
+    <details className="detalles">
+      <summary>Ver detalles</summary>
+      <table>
+        <thead>
+          <tr>
+            <th />
+            <th>Próx. 24 h</th>
+            <th>Próx. 48 h</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Humedad</th>
+            <td>{rango(d["24h"].hr, "%")}</td>
+            <td>{rango(d["48h"].hr, "%")}</td>
+          </tr>
+          <tr>
+            <th scope="row">Temperatura</th>
+            <td>{rango(d["24h"].t, "°C")}</td>
+            <td>{rango(d["48h"].t, "°C")}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        La rancha necesita humedad sobre {alerta.umbral_hr.estricto} % durante varias horas seguidas y una
+        temperatura media entre 7 y 27 °C.
+      </p>
+    </details>
   );
 }
 
