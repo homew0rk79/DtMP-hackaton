@@ -62,7 +62,7 @@ pip install -r requirements.txt
 jupyter notebook train/starter_notebook.ipynb
 ```
 
-El starter carga la data de `data/`, valida con la métrica oficial, entrena una CNN chica con el relieve, genera `submission.csv` y guarda los pesos en `models/modelo.pt`. También corre en Kaggle (pestaña *Code* de la competencia, con *GPU T4*) o en Google Colab.
+El starter carga la data de `data/`, valida con la métrica oficial, entrena una CNN chica con el relieve y genera `submission.csv`. La última celda exporta `modelo.pt` y `norm_stats.npz` juntos en `models/`. También corre en Kaggle (pestaña *Code* de la competencia, con *GPU T4*) o en Google Colab.
 
 Úsalo como punto de partida: tu versión final debe quedar en `train/` como un **notebook reproducible** que, corrido de principio a fin solo con la data oficial, entrene tu modelo y genere el `submission.csv` de tu submission final.
 
@@ -82,17 +82,50 @@ Xw, tw = make_windows(X, times)   # (horas, 3, 17, 13, 4) = [t-2, t-1, t]
 Xp, tp = get_gfs_forecast(start_date="2026-07-01", end_date="2026-07-07")
 ```
 
-Prueba el ejemplo de punta a punta (necesita `data/static.npz`):
+Prueba la CNN del starter con `data/static.npz`, `models/modelo.pt` y `models/norm_stats.npz` de la misma corrida del modelo:
 
 ```bash
-python app/ejemplo_producto.py
+python app/ejemplo_producto.py --horas 48
 ```
 
-Genera `app/salidas/alerta_heladas.png`. Luego reemplaza la función `predecir()` por tu modelo, cargando los pesos de `models/`, y construye tu producto sobre esa base (o reemplázalo por completo).
+Genera `app/salidas/alerta_heladas.png` y `app/salidas/prediccion.npz`. El segundo archivo contiene los mapas WRF `Y` y sus fechas `times` en UTC para la API del producto. Conserva este formato al integrar el modelo del envío final.
 
 **Usa caché.** Cada descarga de la grilla completa cuenta como ~221 llamadas al plan gratis de Open-Meteo (5,000 por hora). Guarda el resultado y refréscalo cada 1 a 6 horas; no descargues en cada consulta del usuario.
 
 **Regla de datos:** `gfs_forecast.py` es solo para el producto. Para entrenar y para la submission de Kaggle solo se puede usar la data oficial de la competencia.
+
+### Prueba del producto en un clon limpio
+
+Usa la rama compartida que contiene el pipeline de inferencia, `app/api/main.py` y `app/frontend/package-lock.json`. Sustituye `RAMA_INTEGRADA` por su nombre. Necesitas Git, Python y Node.js. La prueba del baseline usa Python 3.13 y Node.js 22.
+
+```bash
+git clone --branch RAMA_INTEGRADA https://github.com/homew0rk79/DtMP-hackaton.git
+cd DtMP-hackaton
+python -m venv .venv
+```
+
+Activa `.venv` con `.\.venv\Scripts\Activate.ps1` en PowerShell o `source .venv/bin/activate` en Bash. Instala las dependencias del proyecto y de la API:
+
+```bash
+python -m pip install -r requirements.txt fastapi uvicorn
+```
+
+Coloca `static.npz` de la pestaña **Data** de Kaggle en `data/static.npz`. Copia en `models/` el par `modelo.pt` y `norm_stats.npz` de una misma corrida del starter. Si necesitas generar el par, descarga los cuatro archivos oficiales, ponlos en `data/` y ejecuta todas las celdas de `train/starter_notebook.ipynb`. El archivo `norm_stats.npz` se genera localmente o se recibe junto con los pesos.
+
+Desde la raíz, genera el pronóstico, compila el frontend y arranca la API:
+
+```bash
+python app/ejemplo_producto.py --horas 48
+npm --prefix app/frontend ci
+npm --prefix app/frontend run build
+python -m uvicorn app.api.main:app
+```
+
+En Windows puedes usar `npm.cmd` si PowerShell bloquea `npm.ps1`. Abre `http://127.0.0.1:8000/` y elige Carhuaz en **Mi alerta**. En **Mapa**, alterna entre 24 y 48 horas. En `http://127.0.0.1:8000/#tecnico`, revisa que se muestren la temperatura en °C y la humedad en %. `/api/estado` debe devolver `hay_prediccion: true`.
+
+Si `/api/rancha/mapa` informa menos de 48 horas continuas o devuelve un error de cobertura, prueba `python app/ejemplo_producto.py --horas 50`. El horizonte distinto evita reutilizar la caché de 48 horas. Vuelve a comprobar `horas_analizadas` antes de revisar la ventana de 48 horas.
+
+Quien haga la prueba independiente registra el commit probado, el sistema operativo y los pasos que fallaron. Repite la prueba con el modelo final una vez incorporado.
 
 ## 4. Lo que debe tener tu repositorio al entregar
 
