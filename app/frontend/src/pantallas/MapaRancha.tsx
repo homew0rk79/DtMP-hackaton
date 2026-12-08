@@ -123,11 +123,16 @@ export default function MapaRancha() {
   if (!meta || !mapa || !w || !colores) return <p className="alerta-msg">Cargando mapa…</p>;
 
   const tooltip = (p: Pixel) => {
-    const cat = categoria(w.color[p.i][p.j], w.causa[p.i][p.j]);
+    const color = w.color[p.i][p.j];
+    const cat = categoria(color, w.causa[p.i][p.j]);
+    const horas =
+      color === "rojo" ? `${w.horas_favorables.estricto[p.i][p.j]} h de riesgo · `
+      : color === "amarillo" ? `${w.horas_favorables.margen[p.i][p.j]} h de posible riesgo · `
+      : "";
     return (
       <>
         <strong style={{ color: COLOR[cat] }}>{TEXTO[cat]}</strong>
-        <span>{w.horas_favorables.estricto[p.i][p.j]} h · {f.miles(meta.dem[p.i][p.j])} m</span>
+        <span>{horas}{f.miles(meta.dem[p.i][p.j])} m</span>
       </>
     );
   };

@@ -103,6 +103,24 @@ export function dia(s: string): string {
   return `${p.dia} ${p.dd}/${p.mm}`;
 }
 
+const DIAS_LARGOS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+/**
+ * "2026-12-02 04:00" -> "Empieza hoy a las 04:00" / "Empieza mañana a las 04:00" /
+ * "Empieza el jueves a las 04:00". "Hoy" es la fecha actual en Lima (UTC-5, sin
+ * horario de verano), no la del navegador.
+ */
+export function inicioRelativo(s: string): string {
+  const [fecha, hora] = s.split(" ");
+  const [y, m, d] = fecha.split("-").map(Number);
+  const lima = new Date(Date.now() - 5 * 3600_000);
+  const hoy = Date.UTC(lima.getUTCFullYear(), lima.getUTCMonth(), lima.getUTCDate());
+  const inicio = Date.UTC(y, m - 1, d);
+  const dif = Math.round((inicio - hoy) / 86_400_000);
+  const cuando = dif <= 0 ? "hoy" : dif === 1 ? "mañana" : `el ${DIAS_LARGOS[new Date(inicio).getUTCDay()]}`;
+  return `Empieza ${cuando} a las ${hora.slice(0, 5)}`;
+}
+
 /** "2026-12-02 05:11" (fecha de actualización) -> "02/12 05:11" */
 export function actualizado(s: string): string {
   const [fecha, hora] = s.split(" ");

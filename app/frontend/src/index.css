@@ -1491,3 +1491,8 @@ code {
     align-self: end;
   }
 }
+
+/* Mi alerta: horas de posible riesgo (semáforo amarillo, umbral con margen) */
+.hora-card.con-posible-riesgo strong {
+  color: var(--amarillo);
+}
