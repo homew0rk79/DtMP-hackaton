@@ -14,6 +14,10 @@ Uso (desde la raíz del repositorio, con el venv activo):
     abre http://127.0.0.1:8000/docs
 """
 import json
+import os
+import sys
+import threading
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -81,9 +85,17 @@ def cargar_prediccion(app: FastAPI):
 def datos(app: FastAPI):
     """Devuelve Y y times, recargando el archivo si el pipeline lo actualizó."""
     if PRED_PATH.exists() and PRED_PATH.stat().st_mtime != app.state.pred_mtime:
-        cargar_prediccion(app)
+        anterior = (app.state.Y, app.state.times, app.state.pred_mtime)
+        try:
+            cargar_prediccion(app)
+        except Exception as e:
+            # Archivo a medio escribir (el actualizador lo está guardando) o dañado:
+            # se sigue con el pronóstico anterior y se reintenta en la próxima consulta.
+            app.state.Y, app.state.times, app.state.pred_mtime = anterior
+            print(f"[api] No se pudo recargar prediccion.npz, se usa el anterior: {e!r}", flush=True)
     if app.state.Y is None:
-        raise HTTPException(503, "Aún no hay predicciones. Corre primero: python app/ejemplo_producto.py")
+        raise HTTPException(503, "Aún no hay predicciones. Si la actualización automática está activa, "
+                                 "espera unos segundos; si no, corre: python app/ejemplo_producto.py --horas 48")
     return app.state.Y, app.state.times
 
 
@@ -121,6 +133,79 @@ def validar_var(var: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Actualización automática del pronóstico
+# ---------------------------------------------------------------------------
+# Un hilo en segundo plano revisa cada REVISION_MIN minutos la edad de prediccion.npz y,
+# si tiene INTERVALO_ACTUALIZACION_H horas o más (o no existe), descarga el GFS (con caché)
+# y corre el modelo con los mismos pasos que main() de app/ejemplo_producto.py (no lo modifica).
+# Mientras tanto la API sigue respondiendo con el último pronóstico.
+# Para desactivarlo: ACTUALIZAR_AUTOMATICO=0
+INTERVALO_ACTUALIZACION_H = 3
+REVISION_MIN = 10                  # cada cuánto se revisa la edad del archivo
+HORAS_PRONOSTICO = 48
+ACTUALIZAR_AUTOMATICO = os.getenv("ACTUALIZAR_AUTOMATICO", "1") != "0"
+
+_lock_actualizacion = threading.Lock()
+_estado_actualizacion = {"actualizando": False, "ultimo_error": None}
+
+
+def edad_prediccion_h():
+    """Horas desde que se generó prediccion.npz, o None si no existe."""
+    if not PRED_PATH.exists():
+        return None
+    return (time.time() - PRED_PATH.stat().st_mtime) / 3600
+
+
+def actualizar_pronostico() -> bool:
+    """Descarga el GFS y corre el modelo. Devuelve True si terminó bien.
+    Si ya hay una actualización en curso, no hace nada."""
+    if not _lock_actualizacion.acquire(blocking=False):
+        return False
+    _estado_actualizacion["actualizando"] = True
+    try:
+        # ejemplo_producto.py importa gfs_forecast e inferencia como módulos de la carpeta app/
+        carpeta_app = str(RAIZ / "app")
+        if carpeta_app not in sys.path:
+            sys.path.insert(0, carpeta_app)
+        from gfs_forecast import get_gfs_forecast
+        from inferencia import predict_pronostico
+        from ejemplo_producto import guardar_prediccion
+
+        print("[actualizador] Actualizando el pronóstico…", flush=True)
+        X, times = get_gfs_forecast(forecast_hours=HORAS_PRONOSTICO,
+                                    cache_path=str(RAIZ / "app" / "gfs_cache.npz"))
+        if len(times) == 0:
+            raise RuntimeError("GFS no devolvió horas completas")
+        # Mismos pasos que main() de app/ejemplo_producto.py
+        Y = predict_pronostico(X, times, static_path=STATIC_PATH)
+        if Y.shape != (len(times), 70, 35, 4) or not np.isfinite(Y).all():
+            raise ValueError("El modelo debe devolver un mapa WRF válido por fecha.")
+        np.clip(Y[..., 0], 0, 100, out=Y[..., 0])
+        PRED_PATH.parent.mkdir(exist_ok=True)
+        guardar_prediccion(PRED_PATH, Y, times)   # escritura atómica
+        _estado_actualizacion["ultimo_error"] = None
+        print(f"[actualizador] Listo: {len(times)} horas, de {times[0]} a {times[-1]} UTC", flush=True)
+        return True
+    except Exception as e:
+        # Sin internet, error del modelo, etc.: se registra y se sigue con el último pronóstico
+        _estado_actualizacion["ultimo_error"] = repr(e)
+        print(f"[actualizador] Error, se mantiene el pronóstico anterior: {e!r}", flush=True)
+        return False
+    finally:
+        _estado_actualizacion["actualizando"] = False
+        _lock_actualizacion.release()
+
+
+def bucle_actualizacion():
+    """Corre en un hilo aparte durante toda la vida de la API."""
+    while True:
+        edad = edad_prediccion_h()
+        if edad is None or edad >= INTERVALO_ACTUALIZACION_H:
+            actualizar_pronostico()
+        time.sleep(REVISION_MIN * 60)
+
+
+# ---------------------------------------------------------------------------
 # App
 # ---------------------------------------------------------------------------
 @asynccontextmanager
@@ -128,6 +213,8 @@ async def lifespan(app: FastAPI):
     cargar_static(app)
     cargar_prediccion(app)
     cargar_zonas(app)
+    if ACTUALIZAR_AUTOMATICO:
+        threading.Thread(target=bucle_actualizacion, name="actualizador", daemon=True).start()
     yield
 
 
@@ -155,6 +242,8 @@ def estado():
         "n_horas": len(app.state.times) if app.state.times else 0,
         "desde_lima": a_hora_lima(app.state.times[0]) if app.state.times else None,
         "hasta_lima": a_hora_lima(app.state.times[-1]) if app.state.times else None,
+        "actualizando": _estado_actualizacion["actualizando"],
+        "ultimo_error": _estado_actualizacion["ultimo_error"],
     }
 
 
