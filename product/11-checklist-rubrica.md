@@ -17,7 +17,7 @@ Fecha límite del formulario: martes 8 dic, 23:59. Jorge lo envía en la mañana
 | Criterio (puntos) | Rol | Estado | Brecha |
 |---|---|---|---|
 | Modelo (35) | A | Sólido en lo técnico | Declarar qué entra en la submission final; entregar tiempo de inferencia, tamaño y minutos de entrenamiento |
-| Valor para el usuario (20) | D | Borrador completo | `[COMPLETAR]` POD del modelo (requiere `val_pred.npy` de A); apellidos; margen 85 % sigue provisional |
+| Valor para el usuario (20) | D | Borrador completo | `[COMPLETAR]` POD del modelo (requiere `val_pred.npy` de A); apellidos |
 | Uso del modelo / punta a punta (15) | B | Pipeline y API existen | Mismo bloqueo que 7d; agregar `fastapi` y `uvicorn` a `requirements.txt`; enlace a pesos (~2 GB) |
 | Originalidad (10) | D + C | Cumple | Mostrar en el video la vista por zona (altitud) y la medición POD/FAR |
 | Reproducibilidad (10) | B | **Incompleta** | Falta `train/submission_notebook.ipynb`; documentar semillas y pasos |

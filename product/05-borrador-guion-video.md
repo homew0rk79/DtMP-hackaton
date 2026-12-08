@@ -13,4 +13,4 @@ Meta: 4:45. Cifras marcadas [COMPLETAR] las da el equipo; no inventar números.
 | 4:25–4:45 | Cierre | "Con más tiempo: calibrar con estaciones de SENAMHI e INIA, sumar precipitación y mensajes en quechua." |
 
 Verificar antes de grabar: que cada cifra del guion venga de `REPORTE_PRODUCTO.md`; que el demo use el pronóstico GFS actual (regla 7d de las Bases); que el video sea ≤ 5:00.
-Añadido el 7 dic: si se menciona el puntaje de Kaggle, usar solo el final (el público es ~30 % del test y hoy es 0,49761, puesto 49). No decir "mismo modelo que Kaggle" hasta que `app/inferencia.py` cargue el ensemble final. No mostrar el semáforo del margen (85 %) como "calibrado": es provisional.
+Añadido el 7 dic: si se menciona el puntaje de Kaggle, usar solo el final (el público es ~30 % del test y hoy es 0,49761, puesto 49). No decir "mismo modelo que Kaggle" hasta que `app/inferencia.py` cargue el ensemble final.
