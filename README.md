@@ -13,17 +13,59 @@ Convierte el pronóstico global GFS (~27 km) en mapas de 3 km de humedad relativ
 Equipo `Debí Tirar Más Prompts` (nombre idéntico al de Kaggle y el formulario).
 - Álvaro, Rol A, modelo ([@homew0rk79](https://github.com/homew0rk79))
 - Giovanni, Rol B, puente modelo-producto ([@YoshiproRTX](https://github.com/YoshiproRTX))
-- Santiago, Rol C, producto ([@sy11219](https://github.com/sy11219))
+- Santiago Yábar Reaño, Rol C, producto ([@sy11219](https://github.com/sy11219))
 - Jorge Chamorro, Rol D, usuario y narrativa ([@darkJCdark](https://github.com/darkJCdark))
 
 ## Cómo ejecutarlo en local (pocos pasos)
-1. `git clone https://github.com/homew0rk79/DtMP-hackaton` y `cd DtMP-hackaton`.
-2. Datos: baja `static.npz` de la pestaña *Data* de la competencia de Kaggle a `data/` (la licencia de la data es CC BY-NC-SA 4.0: no se redistribuye y el uso es no comercial; `data/` está en `.gitignore`).
-3. Entorno: `python -m venv .venv`, activarlo y `pip install -r requirements.txt` [3.14]. `requirements.txt` ya incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas [COMPLETAR por Rol B: confirmar que `httpx2` e instalación limpia funcionan; no se verificó].
-4. Pesos: `models/` [COMPLETAR: `modelo.pt` de hoy es la CNN del starter (0,58 MB); el ensemble de Kaggle pesa del orden de 2 GB (estimación) y requiere enlace de Drive o Hugging Face; falta `norm_stats.npz`].
-5. Pronóstico y modelo: `python app/ejemplo_producto.py --horas 48` descarga el GFS de Open-Meteo (con caché; no requiere clave en el plan gratis) y escribe `app/salidas/prediccion.npz`.
-6. Interfaz: `cd app/frontend && npm install && npm run build` (Node.js LTS), y desde la raíz `uvicorn app.api.main:app`; abre http://127.0.0.1:8000. Para desarrollo, `npm run dev` en `app/frontend` abre http://localhost:5173.
-El pronóstico se cachea 1–6 h para no pasar los límites de Open-Meteo (5 000 llamadas/h; una descarga completa cuesta ~221).
+Requisitos: Git, Python 3.14 y Node.js LTS. Todos los comandos se corren desde la raíz del repo, salvo donde se indica.
+
+## Cómo ejecutarlo en local (pocos pasos)
+Requisitos: Git, Python 3.14 y Node.js LTS.
+
+1. **Clonar el repositorio**
+   ```bash
+   git clone https://github.com/homew0rk79/DtMP-hackaton
+   cd DtMP-hackaton
+   ```
+   Todos los comandos siguientes se corren desde esta carpeta (la raíz del repo), salvo donde se indica.
+
+2. **Datos:** baja `static.npz` de la pestaña *Data* de la competencia de Kaggle y guárdalo en `data/`.
+
+3. **Crear el entorno de Python**
+   ```bash
+   python -m venv .venv
+   ```
+
+4. **Activar el entorno**
+   - Windows: `.venv\Scripts\activate`
+   - Linux/Mac: `source .venv/bin/activate`
+
+   Al activarlo, la línea de la terminal empieza con `(.venv)`. Repite este paso cada vez que abras una terminal nueva.
+
+5. **Instalar las dependencias de Python**
+   ```bash
+   pip install -r requirements.txt
+   ```
+   Incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas [COMPLETAR por Rol B: confirmar que `httpx2` e instalación limpia funcionan; no se verificó].
+
+6. **Pesos del modelo:** `models/` [COMPLETAR: `modelo.pt` de hoy es la CNN del starter (0,58 MB); el ensemble de Kaggle pesa del orden de 2 GB (estimación) y requiere enlace de Drive o Hugging Face; falta `norm_stats.npz`].
+
+7. **Construir e iniciar la app**
+   ```bash
+   cd app/frontend
+   npm install
+   npm run build
+   cd ../..
+   uvicorn app.api.main:app
+   ```
+   Abre http://127.0.0.1:8000. La primera vez, la API descarga el GFS de Open-Meteo (sin clave), corre el modelo y guarda `app/salidas/prediccion.npz`; espera en la terminal el mensaje `[actualizador] Listo`. Luego renueva el pronóstico sola cada 3 h y, si falla, conserva el anterior.
+
+**Opcional**
+- Generar el pronóstico a mano: `python app/ejemplo_producto.py --horas 48`.
+- Desactivar la actualización automática: `ACTUALIZAR_AUTOMATICO=0` (PowerShell: `$env:ACTUALIZAR_AUTOMATICO="0"`, antes de `uvicorn`).
+- Desarrollo del frontend con recarga automática: `npm run dev` en `app/frontend` y abre http://localhost:5173 (detalles en `app/frontend/README.md`).
+
+La API renueva el pronóstico cada 3 h (el GFS se actualiza cada 6 h) y reutiliza la descarga del GFS si tiene menos de 1 h, para no pasar los límites de Open-Meteo (5 000 llamadas/h; una descarga completa cuesta ~221).
 
 ## Cómo usa el modelo (resumen)
 GFS actual (Open-Meteo) -> `app/inferencia.py` con los pesos de `models/` -> mapas 70×35 de RH, T, U, V a 3 km (`app/salidas/prediccion.npz`) -> regla CARAH por píxel (`app/scripts/rancha.py`) -> semáforo por pueblo y mapa (`app/api/main.py` y `app/frontend/`). Usa los mismos pesos de la submission final de Kaggle. [COMPLETAR por Rol B tras integrar el ensemble]
