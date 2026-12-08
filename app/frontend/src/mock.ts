@@ -59,11 +59,25 @@ const CASOS: Record<string, {
   inicio: number | null; // horas desde ahora
   estricto: [number, number]; // horas favorables en 24 h y 48 h
   margen: [number, number];
+  hr: [[number, number], [number, number]]; // rango de humedad (%) en 24 h y 48 h
+  t: [[number, number], [number, number]];  // rango de temperatura (°C) en 24 h y 48 h
 }> = {
-  Caraz: { color: "rojo", causa: null, inicio: 5, estricto: [12, 26], margen: [15, 31] },
-  Carhuaz: { color: "amarillo", causa: null, inicio: 30, estricto: [0, 0], margen: [0, 16] },
-  Catac: { color: "verde", causa: "seco", inicio: null, estricto: [0, 0], margen: [0, 0] },
-  Conococha: { color: "verde", causa: "frio", inicio: null, estricto: [0, 0], margen: [0, 0] },
+  Caraz: {
+    color: "rojo", causa: null, inicio: 5, estricto: [12, 26], margen: [15, 31],
+    hr: [[71, 98], [66, 98]], t: [[9.4, 19.8], [8.7, 20.5]],
+  },
+  Carhuaz: {
+    color: "amarillo", causa: null, inicio: 30, estricto: [0, 0], margen: [0, 16],
+    hr: [[55, 83], [55, 89]], t: [[7.9, 17.2], [7.5, 18.1]],
+  },
+  Catac: {
+    color: "verde", causa: "seco", inicio: null, estricto: [0, 0], margen: [0, 0],
+    hr: [[34, 76], [31, 79]], t: [[2.8, 15.1], [2.1, 15.6]],
+  },
+  Conococha: {
+    color: "verde", causa: "frio", inicio: null, estricto: [0, 0], margen: [0, 0],
+    hr: [[68, 96], [65, 97]], t: [[-3.2, 6.4], [-4.0, 6.9]],
+  },
 };
 
 function rancha(nombre: string): Promise<Rancha> {
@@ -83,6 +97,7 @@ function rancha(nombre: string): Promise<Rancha> {
     },
     horas_analizadas: 48,
     umbral_hr: { estricto: 90, margen: 85 },
+    detalle: { "24h": { hr: c.hr[0], t: c.t[0] }, "48h": { hr: c.hr[1], t: c.t[1] } },
     limitaciones: LIMITACIONES,
   });
 }

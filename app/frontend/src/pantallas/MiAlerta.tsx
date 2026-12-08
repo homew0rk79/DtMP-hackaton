@@ -1,13 +1,9 @@
 // Mi alerta: semáforo de rancha (regla CARAH) para el pueblo elegido. Pantalla por defecto.
-// Pensada para baja alfabetización: pocas palabras, letra grande, colores e íconos.
 // No usa ni pide la ubicación del usuario: el pueblo se elige de una lista.
 import { useEffect, useState } from "react";
 import { api, type ColorRancha, type Estado, type Rancha, type Zona } from "../api";
 import * as f from "../formato";
 
-// ---------------------------------------------------------------------------
-// Pueblo recordado en el celular (localStorage puede fallar: modo privado, bloqueado, etc.)
-// ---------------------------------------------------------------------------
 const CLAVE_ZONA = "rancha.zona";
 
 export function leerZonaGuardada(): string | null {
@@ -79,9 +75,6 @@ function Semaforo({ color }: { color: ColorRancha }) {
   );
 }
 
-/** "2026-12-06 16:00" -> "16:00" */
-const horaMinuto = (s: string) => s.split(" ")[1]?.slice(0, 5) ?? s;
-
 // ---------------------------------------------------------------------------
 // Pantalla
 // ---------------------------------------------------------------------------
@@ -147,12 +140,71 @@ export default function MiAlerta({
         <p>{alerta?.limitaciones ?? "No predice lluvia ni mojado de hoja. La regla CARAH no está validada en Áncash. No es un diagnóstico."}</p>
         {estado?.actualizado && <p>Actualizado {f.actualizado(estado.actualizado)}</p>}
       </footer>
+      {alerta && <Detalles alerta={alerta} />}
     </div>
+  );
+}
+
+/** Desplegable con las horas por umbral y el rango de humedad y temperatura. Cerrado por defecto. */
+function Detalles({ alerta }: { alerta: Rancha }) {
+  const d = alerta.detalle;
+  const h = alerta.horas_favorables;
+  const rango = ([min, max]: [number, number], unidad: string) =>
+    `${Math.round(min)} a ${Math.round(max)} ${unidad}`;
+
+  return (
+    <details className="detalles">
+      <summary>Ver detalles</summary>
+      <table>
+        <thead>
+          <tr>
+            <th />
+            <th>Próx. 24 h</th>
+            <th>Próx. 48 h</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Horas con humedad &gt; {alerta.umbral_hr.estricto} %</th>
+            <td>{h.estricto["24h"]} h</td>
+            <td>{h.estricto["48h"]} h</td>
+          </tr>
+          <tr>
+            <th scope="row">Horas con humedad &gt; {alerta.umbral_hr.margen} % (margen)</th>
+            <td>{h.margen["24h"]} h</td>
+            <td>{h.margen["48h"]} h</td>
+          </tr>
+          {d && (
+            <>
+              <tr>
+                <th scope="row">Humedad</th>
+                <td>{rango(d["24h"].hr, "%")}</td>
+                <td>{rango(d["48h"].hr, "%")}</td>
+              </tr>
+              <tr>
+                <th scope="row">Temperatura</th>
+                <td>{rango(d["24h"].t, "°C")}</td>
+                <td>{rango(d["48h"].t, "°C")}</td>
+              </tr>
+            </>
+          )}
+        </tbody>
+      </table>
+      <p>
+        La rancha necesita humedad sobre {alerta.umbral_hr.estricto} % durante varias horas seguidas y una
+        temperatura media entre 7 y 27 °C.
+      </p>
+    </details>
   );
 }
 
 function TarjetaAlerta({ alerta }: { alerta: Rancha }) {
   const h = alerta.horas_favorables;
+  // En amarillo el riesgo viene solo del umbral con margen: se cuentan esas horas
+  const amarillo = alerta.color === "amarillo";
+  const horasDe = amarillo ? h.margen : h.estricto;
+  const etiqueta = amarillo ? "de posible riesgo" : "de riesgo";
+  const claseRiesgo = amarillo ? "con-posible-riesgo" : alerta.color === "rojo" ? "con-riesgo" : "";
   const ventanas = [
     { clave: "24h" as const, texto: "Próximas 24 horas", horas: 24 },
     { clave: "48h" as const, texto: "Próximas 48 horas", horas: 48 },
@@ -171,20 +223,19 @@ function TarjetaAlerta({ alerta }: { alerta: Rancha }) {
             <p className="motivo"><IconoMotivo motivo={alerta.motivo} />{alerta.motivo}</p>
           )}
           {alerta.inicio_lima && (
-            <p className="inicio">Desde las {horaMinuto(alerta.inicio_lima)} <span>· {f.dia(alerta.inicio_lima)}</span></p>
+            <p className="inicio">{f.inicioRelativo(alerta.inicio_lima)}</p>
           )}
         </div>
       </section>
 
       <section className="horas-grid" aria-label="Horas favorables a la rancha">
         {ventanas.map((v) => {
-          const estricto = h.estricto[v.clave];
+          const horas = horasDe[v.clave];
           return (
-            <article key={v.clave} className={`hora-card ${estricto > 0 ? "con-riesgo" : ""}`}>
+            <article key={v.clave} className={`hora-card ${horas > 0 ? claseRiesgo : ""}`}>
               <p>{v.texto}</p>
-              <strong>{estricto} h</strong>
-              <span className="de-riesgo">de riesgo</span>
-              <span className="margen">Con margen: {h.margen[v.clave]} h</span>
+              <strong>{horas} h</strong>
+              <span className="de-riesgo">{etiqueta}</span>
               {v.horas === 48 && alerta.horas_analizadas < 48 && (
                 <span className="margen">Solo hay {alerta.horas_analizadas} h de pronóstico</span>
               )}

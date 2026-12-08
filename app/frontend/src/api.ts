@@ -58,6 +58,9 @@ export type ColorRancha = "rojo" | "amarillo" | "verde";
 export type NivelRancha = "estricto" | "margen";
 export type VentanaRancha = "24h" | "48h";
 
+/** Rango [mín, máx] de humedad (%) y temperatura (°C) del pueblo en una ventana. */
+export interface RangoRancha { hr: [number, number]; t: [number, number]; }
+
 export interface Rancha {
   zona: string;
   altitud_m: number;
@@ -68,6 +71,7 @@ export interface Rancha {
   horas_favorables: Record<NivelRancha, Record<VentanaRancha, number>>;
   horas_analizadas: number; // máx. 48
   umbral_hr: Record<NivelRancha, number>;
+  detalle?: Record<VentanaRancha, RangoRancha>;
   limitaciones: string;
 }
 
@@ -76,7 +80,7 @@ export type CausaRancha = "frio" | "calor" | "seco" | "corto";
 /** Una ventana (24 h o 48 h) de /api/rancha/mapa. Matrices de 70 x 35, fila 0 = sur. */
 export interface VentanaMapaRancha {
   color: ColorRancha[][];
-  causa: (CausaRancha | null)[][]; // null solo donde hay riesgo estricto (rojo)
+  causa: (CausaRancha | null)[][];
   horas_favorables: Record<NivelRancha, number[][]>;
 }
 

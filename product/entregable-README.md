@@ -20,7 +20,7 @@ Equipo `Debí Tirar Más Prompts` (nombre idéntico al de Kaggle y el formulario
 ## Cómo ejecutarlo en local (pocos pasos)
 1. `git clone https://github.com/homew0rk79/DtMP-hackaton` y `cd DtMP-hackaton` [COMPLETAR: confirmar la URL final del repo público; el plan del equipo menciona `DtMP`].
 2. Datos: baja `static.npz` de la pestaña *Data* de la competencia de Kaggle a `data/` (la licencia de la data es CC BY-NC-SA 4.0: no se redistribuye y el uso es no comercial; `data/` está en `.gitignore`).
-3. Entorno: `python -m venv .venv`, activarlo y `pip install -r requirements.txt` [COMPLETAR: versión de Python]. **Falta en `requirements.txt`:** `fastapi` y `uvicorn` (la API los necesita), y las versiones fijas de las librerías.
+3. Entorno: `python -m venv .venv`, activarlo y `pip install -r requirements.txt` [COMPLETAR: versión de Python]. `requirements.txt` ya incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas [COMPLETAR por Rol B: confirmar que `httpx2` e instalación limpia funcionan; no se verificó].
 4. Pesos: `models/` [COMPLETAR: `modelo.pt` de hoy es la CNN del starter (0,58 MB); el ensemble de Kaggle pesa del orden de 2 GB (estimación) y requiere enlace de Drive o Hugging Face; falta `norm_stats.npz`].
 5. Pronóstico y modelo: `python app/ejemplo_producto.py --horas 48` descarga el GFS de Open-Meteo (con caché; no requiere clave en el plan gratis) y escribe `app/salidas/prediccion.npz`.
 6. Interfaz: `cd app/frontend && npm install && npm run build` (Node.js LTS), y desde la raíz `uvicorn app.api.main:app`; abre http://127.0.0.1:8000. Para desarrollo, `npm run dev` en `app/frontend` abre http://localhost:5173.
@@ -30,7 +30,7 @@ El pronóstico se cachea 1–6 h para no pasar los límites de Open-Meteo (5 000
 GFS actual (Open-Meteo) -> `app/inferencia.py` con los pesos de `models/` -> mapas 70×35 de RH, T, U, V a 3 km (`app/salidas/prediccion.npz`) -> regla CARAH por píxel (`app/scripts/rancha.py`) -> semáforo por pueblo y mapa (`app/api/main.py` y `app/frontend/`). Usa los mismos pesos de la submission final de Kaggle. [COMPLETAR por Rol B tras integrar el ensemble]
 
 ## Reproducibilidad
-- Falta `train/submission_notebook.ipynb` (nombre exigido por el README del reto): hoy solo existen `train/starter_notebook.ipynb` y `train/experimentos.py` con los scripts `ronda3.sh` a `ronda17.sh`. El notebook debe reproducir la submission final solo con la data oficial [COMPLETAR por Rol A/B].
+- `train/submission_notebook.ipynb` reproduce el envío con la data oficial, con semillas fijas y el runner de `train/experimentos.py` fijado en una revisión de Git [COMPLETAR por Rol A/B: ejecutar en modo final, con salidas guardadas, y declarar el tiempo total en GPU T4].
 - Semillas fijas y modo determinista ya están en `train/experimentos.py` (`--seed`, `--seeds`; `CUBLAS_WORKSPACE_CONFIG`). Rutas relativas a la raíz del repo.
 - Tiempo de reproducción: cada corrida guarda `minutes` en `runs/<nombre>/metrics.json`; sumar las de las 36 corridas del ensemble final y declarar si cabe en una GPU T4 de Kaggle o Colab (requisito del reto) [COMPLETAR por Rol A].
 

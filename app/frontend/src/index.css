@@ -1208,110 +1208,6 @@ code {
   border-radius: 4px;
 }
 
-/* Pueblos sobre el mapa: botones grandes de tocar */
-.pueblo {
-  position: absolute;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  transform: translate(-13px, -50%);
-}
-
-.pueblo.izquierda {
-  flex-direction: row-reverse;
-  transform: translate(calc(-100% + 13px), -50%);
-}
-
-.pueblo-punto {
-  flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  border: 3px solid #0e1116;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px #e6edf3;
-}
-
-.pueblo-nombre {
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(14, 17, 22, 0.86);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.pueblo:focus-visible {
-  outline: 2px solid var(--accent);
-  border-radius: 8px;
-}
-
-/* Comparar pueblos */
-.comparar {
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-}
-
-.comparar h2 {
-  margin: 0 0 10px;
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.comparar ul {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.comparar button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 58px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-raised);
-  color: var(--text);
-  text-align: left;
-}
-
-.comparar-nombre {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  font-size: 19px;
-  font-weight: 600;
-}
-
-.comparar-nombre small,
-.comparar-dato small {
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 400;
-}
-
-.comparar-dato {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.comparar-dato strong {
-  font-size: 22px;
-}
-
 @media (max-width: 900px) {
   .demo-tag {
     display: inline-block;
@@ -1332,4 +1228,271 @@ code {
     grid-template-columns: 34px minmax(0, 1fr);
     padding-right: 10px;
   }
+}
+
+/* Mi alerta: desplegable "Ver detalles" (rango de humedad y temperatura) */
+.detalles {
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.detalles summary {
+  padding: 14px 0;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.detalles[open] summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.detalles table {
+  width: 100%;
+  margin: 10px 0 6px;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.detalles th,
+.detalles td {
+  padding: 6px 0;
+  text-align: left;
+}
+
+.detalles thead th,
+.detalles tbody th {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.detalles p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Mapa: pueblos como puntos; solo el seleccionado muestra su nombre */
+.marca-pueblo {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px; /* área de toque más grande que el punto */
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.marca-pueblo.elegido {
+  z-index: 3;
+}
+
+.marca-pueblo:hover {
+  z-index: 4;
+}
+
+.marca-punto {
+  display: block;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #0e1116;
+  border-radius: 50%;
+}
+
+.marca-pueblo.elegido .marca-punto {
+  width: 22px;
+  height: 22px;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px #0e1116;
+}
+
+.marca-etiqueta,
+.marca-tip {
+  position: absolute;
+  top: 50%;
+  left: calc(100% - 2px);
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(14, 17, 22, 0.9);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.marca-etiqueta {
+  font-size: 14px;
+}
+
+.marca-etiqueta.izquierda,
+.marca-pueblo.tip-izq .marca-tip {
+  left: auto;
+  right: calc(100% - 2px);
+}
+
+/* Tooltip: solo en los puntos no seleccionados, al pasar el mouse (o con el teclado) */
+.marca-tip {
+  display: none;
+  border: 1px solid #43505e;
+  font-size: 12px;
+}
+
+.marca-pueblo:hover .marca-tip,
+.marca-pueblo:focus-visible .marca-tip {
+  display: block;
+}
+
+.marca-pueblo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+
+/* Lista de pueblos */
+.lista-pueblos {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.lista-pueblos ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-pueblos button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lista-pueblos button.elegido {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+}
+
+.lista-pueblos button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Pantallas anchas: la lista a la derecha del mapa */
+@media (min-width: 720px) {
+  .mapa-rancha {
+    grid-template-columns: minmax(0, 1fr) 200px;
+    align-items: start;
+    max-width: 780px;
+  }
+
+  .mapa-rancha > .alerta-pie {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Mapa: ajustes visuales ---------- */
+/* Puntos de pueblo rellenos con su color; borde del color de fondo para separarlos del píxel.
+   El contorno claro de 1 px hace que el punto se lea como punto aunque el píxel sea del mismo color. */
+.marca-punto {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bg);
+}
+
+.marca-pueblo .marca-punto {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+
+.marca-pueblo.elegido .marca-punto {
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+/* Recuadro del píxel tocado: pequeño y discreto */
+.map-tooltip.discreto {
+  gap: 6px;
+  padding: 3px 6px;
+  border-color: var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 10px;
+}
+
+/* El mapa usa todo el ancho de su tarjeta, con la proporción 35:70 */
+.mapa-rancha .map-layout.sin-leyenda {
+  width: auto;
+  grid-template-columns: 34px minmax(0, 1fr);
+  padding-right: 0;
+}
+
+.mapa-rancha .map-wrap {
+  width: 100%;
+}
+
+/* Lista compacta: una línea por pueblo, scroll si es más alta que el mapa */
+.lista-pueblos {
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.lista-pueblos ul {
+  gap: 4px;
+}
+
+.lista-pueblos button {
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.lista-pueblos button:focus-visible {
+  outline-offset: -2px;
+}
+
+.lista-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 720px) {
+  .mapa-rancha {
+    grid-template-columns: minmax(0, 1fr) 200px;
+    max-width: 640px;
+  }
+
+  /* La lista termina a la misma altura que la tarjeta del mapa */
+  .lista-pueblos {
+    align-self: end;
+  }
+}
+
+/* Mi alerta: horas de posible riesgo (semáforo amarillo, umbral con margen) */
+.hora-card.con-posible-riesgo strong {
+  color: var(--amarillo);
 }

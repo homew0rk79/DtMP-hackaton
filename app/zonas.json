@@ -1,6 +1,14 @@
 [
-  {"nombre": "Caraz",     "lat": -9.05,  "lon": -77.81},
-  {"nombre": "Carhuaz",   "lat": -9.28,  "lon": -77.65},
-  {"nombre": "Catac",     "lat": -9.80,  "lon": -77.43},
-  {"nombre": "Conococha", "lat": -10.12, "lon": -77.28}
+  {"nombre": "Caraz",             "lat": -9.048,  "lon": -77.810},
+  {"nombre": "Yungay",            "lat": -9.139,  "lon": -77.744},
+  {"nombre": "Carhuaz",           "lat": -9.282,  "lon": -77.646},
+  {"nombre": "Marcará",           "lat": -9.322,  "lon": -77.603},
+  {"nombre": "Huaraz",            "lat": -9.527,  "lon": -77.528},
+  {"nombre": "Recuay",            "lat": -9.722,  "lon": -77.456},
+  {"nombre": "Catac",             "lat": -9.802,  "lon": -77.430},
+  {"nombre": "Chavín de Huántar", "lat": -9.587,  "lon": -77.177},
+  {"nombre": "Huari",             "lat": -9.347,  "lon": -77.171},
+  {"nombre": "Chacas",            "lat": -9.162,  "lon": -77.366},
+  {"nombre": "Pomabamba",         "lat": -8.820,  "lon": -77.461},
+  {"nombre": "Conococha",         "lat": -10.120, "lon": -77.280}
 ]
