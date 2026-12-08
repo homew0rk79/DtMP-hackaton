@@ -15,12 +15,11 @@ Equipo `Debí Tirar Más Prompts` (nombre idéntico al de Kaggle y el formulario
 - Giovanni, Rol B, puente modelo-producto ([@YoshiproRTX](https://github.com/YoshiproRTX))
 - Santiago, Rol C, producto ([@sy11219](https://github.com/sy11219))
 - Jorge Chamorro, Rol D, usuario y narrativa ([@darkJCdark](https://github.com/darkJCdark))
-[COMPLETAR: apellidos de Álvaro, Giovanni y Santiago, tal como figuran en el formulario]
 
 ## Cómo ejecutarlo en local (pocos pasos)
-1. `git clone https://github.com/homew0rk79/DtMP-hackaton` y `cd DtMP-hackaton` [COMPLETAR: confirmar la URL final del repo público; el plan del equipo menciona `DtMP`].
+1. `git clone https://github.com/homew0rk79/DtMP-hackaton` y `cd DtMP-hackaton`.
 2. Datos: baja `static.npz` de la pestaña *Data* de la competencia de Kaggle a `data/` (la licencia de la data es CC BY-NC-SA 4.0: no se redistribuye y el uso es no comercial; `data/` está en `.gitignore`).
-3. Entorno: `python -m venv .venv`, activarlo y `pip install -r requirements.txt` [COMPLETAR: versión de Python]. `requirements.txt` ya incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas [COMPLETAR por Rol B: confirmar que `httpx2` e instalación limpia funcionan; no se verificó].
+3. Entorno: `python -m venv .venv`, activarlo y `pip install -r requirements.txt` [3.14]. `requirements.txt` ya incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas [COMPLETAR por Rol B: confirmar que `httpx2` e instalación limpia funcionan; no se verificó].
 4. Pesos: `models/` [COMPLETAR: `modelo.pt` de hoy es la CNN del starter (0,58 MB); el ensemble de Kaggle pesa del orden de 2 GB (estimación) y requiere enlace de Drive o Hugging Face; falta `norm_stats.npz`].
 5. Pronóstico y modelo: `python app/ejemplo_producto.py --horas 48` descarga el GFS de Open-Meteo (con caché; no requiere clave en el plan gratis) y escribe `app/salidas/prediccion.npz`.
 6. Interfaz: `cd app/frontend && npm install && npm run build` (Node.js LTS), y desde la raíz `uvicorn app.api.main:app`; abre http://127.0.0.1:8000. Para desarrollo, `npm run dev` en `app/frontend` abre http://localhost:5173.
