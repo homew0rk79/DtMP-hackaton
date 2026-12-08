@@ -392,7 +392,7 @@ def rancha(zona: str = Query(..., description="Nombre exacto de /api/zonas, p. e
         niveles[nivel] = {f"{h}h": evaluar(hr[:h], t[:h], umbral) for h in (24, 48)}
     estricto, margen = niveles["estricto"]["48h"], niveles["margen"]["48h"]
 
-    # Semáforo PROVISIONAL: rojo = riesgo con el umbral estricto; amarillo = solo con margen
+    # Semáforo: rojo = riesgo con el umbral estricto; amarillo = solo con margen
     color = "rojo" if estricto["riesgo"] else "amarillo" if margen["riesgo"] else "verde"
     ref = estricto if estricto["riesgo"] else margen
 
@@ -423,7 +423,7 @@ _cache_mapa = {"clave": None, "respuesta": None}
 def calcular_mapa_rancha(Y: np.ndarray, k0: int, k1: int) -> dict:
     """Aplica evaluar() a los 70x35 píxeles, estricto y con margen, en 24 y 48 h.
 
-    Mismo criterio PROVISIONAL de semáforo que /api/rancha, pero por ventana:
+    Mismo criterio de semáforo que /api/rancha, pero por ventana:
     rojo = riesgo con el umbral estricto; amarillo = solo con margen; verde = sin riesgo.
     """
     n = min(k1 - k0, 48)
