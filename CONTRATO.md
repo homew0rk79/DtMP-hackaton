@@ -1,6 +1,6 @@
 # Contrato entre el modelo y el producto
 
-Propuesta para revisión de Giovanni (integración), Álvaro (modelo) y Santiago (producto). El contrato toma como referencia el baseline CNN de [`train/starter_notebook.ipynb`](train/starter_notebook.ipynb), la descarga en [`app/gfs_forecast.py`](app/gfs_forecast.py) y el flujo de [`app/ejemplo_producto.py`](app/ejemplo_producto.py).
+Contrato acordado por Giovanni (integración), Álvaro (modelo) y Santiago (producto). Toma como referencia el baseline CNN de [`train/starter_notebook.ipynb`](train/starter_notebook.ipynb), la descarga en [`app/gfs_forecast.py`](app/gfs_forecast.py) y el flujo de [`app/ejemplo_producto.py`](app/ejemplo_producto.py).
 
 ## Interfaz para el producto
 
@@ -52,7 +52,7 @@ np.savez(
 
 **Qué se entrega.** `modelo.pt` contiene los pesos de la CNN y `norm_stats.npz` contiene los cuatro arreglos de entrenamiento. Giovanni coloca los dos archivos de la misma ejecución en `models/` y usa `data/static.npz` para reconstruir la grilla y el relieve. Incluir ambos archivos del modelo en la misma entrega evita mezclar estadísticas y pesos de entrenamientos distintos.
 
-- [ ] **Álvaro** revisa la propuesta y confirma dónde se compartirán juntos `modelo.pt` y `norm_stats.npz`.
+Álvaro y Santiago aprobaron el contrato. Para compartir el modelo final se requiere un enlace al paquete descrito en la sección 4.
 
 ### 2. Conectar el baseline al producto · Giovanni y Santiago
 
@@ -89,6 +89,6 @@ Para la prueba de punta a punta, ejecutar `python app/ejemplo_producto.py --hora
 
 ### 4. Incorporar el modelo del envío final · Álvaro y Giovanni
 
-El runner de Álvaro exporta `model.pt`, `stats.npz` y `config.json` por corrida. Si se elige un promedio de varias corridas, también se necesita `members.json` y el conjunto de archivos de cada miembro. Giovanni adaptará la carga y las ventanas de cada corrida dentro de `predict_pronostico(X, times)` para conservar el formato que consume la API. [Exportación del runner](https://github.com/homew0rk79/DtMP-hackaton/blob/20edd0878dd4c18cbbfd3e7cfddc2ea618b05d06/train/experimentos.py#L484) · [Promedio de corridas](https://github.com/homew0rk79/DtMP-hackaton/blob/20edd0878dd4c18cbbfd3e7cfddc2ea618b05d06/train/experimentos.py#L521)
+Álvaro confirmó `full_big36_ctx` y compartió el paquete con sus artefactos. `runs/full_big36_ctx/members.json` enumera las 36 corridas en el orden de promedio. Cada corrida conserva su propio `config.json`, `model.pt` y `stats.npz`. [Exportación del runner](https://github.com/homew0rk79/DtMP-hackaton/blob/20edd0878dd4c18cbbfd3e7cfddc2ea618b05d06/train/experimentos.py#L484) · [Promedio de corridas](https://github.com/homew0rk79/DtMP-hackaton/blob/20edd0878dd4c18cbbfd3e7cfddc2ea618b05d06/train/experimentos.py#L521)
 
-- [ ] **Álvaro** confirma si el envío final usará una corrida individual o un promedio y comparte los archivos correspondientes para reproducirlo en el producto.
+[`Ensemble.predict(X, times, indices=...)`](app/ensemble.py) recibe la serie GFS y sus fechas UTC. Construye las ventanas que indica cada configuración, con hasta tres horas de GFS a cada lado de la hora objetivo. Transforma las salidas de cada miembro a unidades físicas antes de promediarlas. El ejemplo de producto publica el mismo archivo `prediccion.npz`, con `Y` de forma `(N, 70, 35, 4)` y `N` fechas UTC. El comando de ejecución y las comprobaciones de la API están en el [README](README.md#prueba-del-producto-en-un-clon-limpio).

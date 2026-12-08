@@ -1,23 +1,27 @@
-"""Genera pronósticos WRF con la CNN del starter y un mapa de heladas.
+"""Genera pronósticos WRF y un mapa de heladas.
 
     python app/ejemplo_producto.py --horas 48
+    python app/ejemplo_producto.py --ensemble runs/full_big36_ctx/members.json --horas 48
     python app/ejemplo_producto.py --desde 2026-07-01 --hasta 2026-07-02
 
 Escribe prediccion.npz y alerta_heladas.png en app/salidas/.
 """
 import argparse
-from datetime import datetime, timedelta
+import sys
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import numpy as np
 
-from gfs_forecast import get_gfs_forecast
-from inferencia import predict_pronostico
-
-
 APP = Path(__file__).resolve().parent          # carpeta app/
 RAIZ = APP.parent                                # raíz del repositorio
+
+if not __package__:
+    sys.path.insert(0, str(RAIZ))
+
+from app.gfs_forecast import get_gfs_forecast
+from app.inferencia import predict_pronostico
 
 
 def alerta_heladas(Y, times, umbral_c=0.0):
@@ -66,26 +70,62 @@ def guardar_prediccion(ruta, Y, times):
         temporal.unlink(missing_ok=True)
 
 
+def pronostico_ensemble(ensemble, horas, desde, hasta):
+    if desde:
+        inicio = date.fromisoformat(desde)
+        fin = date.fromisoformat(hasta or desde)
+        if fin < inicio:
+            raise ValueError("--hasta debe ser igual o posterior a --desde.")
+        X, times = get_gfs_forecast(
+            start_date=(inicio - timedelta(days=(ensemble.past_hours + 23) // 24)).isoformat(),
+            end_date=(fin + timedelta(days=(ensemble.future_hours + 23) // 24)).isoformat(),
+        )
+        primero = inicio.strftime("%Y%m%d") + "00"
+        siguiente = (fin + timedelta(days=1)).strftime("%Y%m%d") + "00"
+    else:
+        inicio = datetime.now(timezone.utc)
+        X, times = get_gfs_forecast(
+            forecast_hours=horas + ensemble.future_hours,
+            past_hours=ensemble.past_hours,
+            cache_path=str(APP / "gfs_cache.npz"),
+        )
+        primero = inicio.strftime("%Y%m%d%H")
+        siguiente = (inicio + timedelta(hours=horas)).strftime("%Y%m%d%H")
+    indices = np.flatnonzero((times >= primero) & (times < siguiente))
+    if not len(indices):
+        raise SystemExit("GFS no devolvió horas completas dentro del periodo solicitado.")
+    print(f"Ensemble {ensemble.nombre}: {len(ensemble.members)} miembros, {len(indices)} horas.", flush=True)
+    return ensemble.predict(X, times, indices=indices), times[indices]
+
+
 def main():
     ap = argparse.ArgumentParser(description="Ejemplo de producto: alerta de heladas")
     ap.add_argument("--static", default=str(RAIZ / "data" / "static.npz"), help="ruta a static.npz (de Kaggle)")
     ap.add_argument("--horas", type=int, default=48, help="horas de pronóstico hacia adelante")
     ap.add_argument("--desde", help="fecha pasada YYYY-MM-DD (opcional)")
     ap.add_argument("--hasta", help="fecha pasada YYYY-MM-DD (opcional)")
+    ap.add_argument("--ensemble", type=Path, help="ruta a members.json del ensemble")
     a = ap.parse_args()
+    if a.horas < 1:
+        ap.error("--horas debe ser positivo.")
 
     static_path = Path(a.static).resolve()
     if not static_path.is_file():
         raise SystemExit(f"No encuentro {a.static}. Baja la data de Kaggle a la carpeta data/ (ver README).")
     with np.load(static_path) as archivo:
         static = dict(archivo)
-    if a.desde:
-        X, times = get_gfs_forecast(start_date=a.desde, end_date=a.hasta or a.desde)
+    if a.ensemble:
+        from app.ensemble import Ensemble
+
+        Y, times = pronostico_ensemble(Ensemble(a.ensemble, static_path), a.horas, a.desde, a.hasta)
     else:
-        X, times = get_gfs_forecast(forecast_hours=a.horas, cache_path=str(APP / "gfs_cache.npz"))
-    if len(times) == 0:
-        raise SystemExit("GFS no devolvió horas completas para generar el pronóstico.")
-    Y = predict_pronostico(X, times, static_path=static_path)
+        if a.desde:
+            X, times = get_gfs_forecast(start_date=a.desde, end_date=a.hasta or a.desde)
+        else:
+            X, times = get_gfs_forecast(forecast_hours=a.horas, cache_path=str(APP / "gfs_cache.npz"))
+        if len(times) == 0:
+            raise SystemExit("GFS no devolvió horas completas para generar el pronóstico.")
+        Y = predict_pronostico(X, times, static_path=static_path)
     if Y.shape != (len(times), 70, 35, 4) or not np.isfinite(Y).all():
         raise ValueError("El modelo debe devolver un mapa WRF válido por fecha.")
     # Acota la humedad publicada por la app y conserva la salida cruda en inferencia.

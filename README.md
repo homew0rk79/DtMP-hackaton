@@ -123,9 +123,20 @@ python -m uvicorn app.api.main:app
 
 En Windows puedes usar `npm.cmd` si PowerShell bloquea `npm.ps1`. Abre `http://127.0.0.1:8000/` y elige Carhuaz en **Mi alerta**. En **Mapa**, alterna entre 24 y 48 horas. En `http://127.0.0.1:8000/#tecnico`, revisa que se muestren la temperatura en °C y la humedad en %. `/api/estado` debe devolver `hay_prediccion: true`.
 
-Si `/api/rancha/mapa` informa menos de 48 horas continuas o devuelve un error de cobertura, prueba `python app/ejemplo_producto.py --horas 50`. El horizonte distinto evita reutilizar la caché de 48 horas. Vuelve a comprobar `horas_analizadas` antes de revisar la ventana de 48 horas.
+Para probar el modelo final, consigue el paquete `full_big36_ctx_pack.tgz` compartido por Álvaro y descomprímelo desde la raíz. Conserva `runs/full_big36_ctx/members.json` y las 36 carpetas de corridas bajo `runs/`. Cada corrida incluye sus pesos, estadísticas y configuración. La carpeta `runs/` está excluida de Git.
 
-Quien haga la prueba independiente registra el commit probado, el sistema operativo y los pasos que fallaron. Repite la prueba con el modelo final una vez incorporado.
+El SHA-256 del paquete verificado es `3ad77d5d3e887afc3a568e9c51c48a07b1433c3f18d3b036579dec047d1e5afa`.
+
+```bash
+tar -xzf RUTA_AL_PAQUETE/full_big36_ctx_pack.tgz
+python app/ejemplo_producto.py --ensemble runs/full_big36_ctx/members.json --horas 50
+```
+
+Con esa salida, repite las comprobaciones de la API y del frontend. El ensemble descarga hasta tres horas adicionales de GFS a cada lado, según las ventanas de sus miembros. Si `/api/rancha/mapa` informa menos de 48 horas continuas, comprueba `horas_analizadas` y vuelve a generar el pronóstico con margen adicional. Para probar la cobertura con el baseline, ejecuta `python app/ejemplo_producto.py --horas 50`.
+
+Si usas la API de `main` con el actualizador automático del baseline, arráncala con `ACTUALIZAR_AUTOMATICO=0` para conservar las predicciones del ensemble. En PowerShell, ejecuta `$env:ACTUALIZAR_AUTOMATICO = "0"` antes de `python -m uvicorn app.api.main:app`. En Bash, ejecuta `ACTUALIZAR_AUTOMATICO=0 python -m uvicorn app.api.main:app`. Vuelve a ejecutar el comando del ensemble cada vez que necesites actualizar el pronóstico.
+
+Quien haga la prueba independiente registra el commit, el sistema operativo, el modelo probado y los pasos que fallaron.
 
 ## 4. Lo que debe tener tu repositorio al entregar
 
