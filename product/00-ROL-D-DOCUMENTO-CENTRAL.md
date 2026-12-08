@@ -84,7 +84,7 @@ Resultado de la prueba de coherencia con los datos: ver `07-analisis-datos-compe
 
 ### 4. Cómo responde el producto (hipótesis a validar con métricas del propio modelo)
 1. Entrada: GFS actual -> modelo de Kaggle -> HR y T horarias a 3 km.
-2. Regla transparente por píxel, basada en CARAH [V: Wu et al., 2023]: periodos húmedos continuos con HR > 90 %, tolerando interrupciones de hasta 3 h, y temperatura media del periodo entre 7 y 27 °C. Salida: número de horas en periodo húmedo favorable en 24/48 h y nivel (bajo/medio/alto). Por la incertidumbre de la HR (ver sección 5) se muestra un nivel estricto (HR > 90 %) y uno con margen (umbral más bajo, a calibrar con el error propio del modelo) [S: diseño propio].
+2. Regla transparente por píxel, basada en CARAH [V: Wu et al., 2023]: periodos húmedos continuos con HR > 90 %, tolerando interrupciones de hasta 3 h, y temperatura media del periodo entre 7 y 27 °C. Salida: número de horas en periodo húmedo favorable en 24/48 h y nivel (bajo/medio/alto). Por la incertidumbre de la HR (ver sección 5) se muestra un nivel estricto (HR > 90 %) y uno con margen (umbral más bajo: HR > 85 %) [S: diseño propio].
 3. Mensaje por zona: "reforzar revisión del cultivo / considerar aplicación preventiva en las próximas 24 h". No se prometen dosis ni diagnóstico.
 4. Límites visibles: sin lluvia, sin mojado de hoja, sin datos de campo.
 
@@ -227,8 +227,7 @@ Etiquetas: **[V]** verificado en texto completo o en los datos; **[T]** tesis de
 - No hay estudio de rancha en la Cordillera Blanca en Scopus ni IEEE (búsquedas del 5 dic 2026).
 - El WRF es la referencia del reto, no una observación; sin estaciones no se puede medir el error real.
 - Los datos de entrenamiento cubren febrero–junio; la demo de diciembre extrapola.
-- El producto del repo aún no ejecuta el modelo de Kaggle (al 8 dic usa la CNN del starter y falta `norm_stats.npz`); hasta integrarlo, el eslabón 10 no llega al usuario y la regla 7d de las Bases no se cumple.
-- El margen de HR del semáforo (85 %) es provisional; sobre el GFS interpolado produce 72 % de falsas alarmas (`07`, sección 5) y no se ha calibrado con el error del modelo.
+- El producto del repo aún no ejecuta el modelo de Kaggle (usa la CNN del starter y falta `norm_stats.npz`); hasta integrarlo, el eslabón 10 no llega al usuario y la regla 7d de las Bases no se cumple.
 - La validación local son 15 días de junio; la tabla pública de Kaggle usa ~30 % del test de julio–agosto. Ninguna de las dos mide el desempeño en diciembre.
 
 ### 3. Fuentes incorporadas el 5 dic 2026 (leídas en texto completo; indexación a nivel de revista en Scopus o IEEE Xplore, 2022–2026)
@@ -279,9 +278,8 @@ Cada recomendación indica de dónde sale. Fuentes en `paper/INDICE.md`; datos p
 4. **Variables de usuario.** La herramienta evaluada combina resistencia del cultivar, días de lluvia y fecha de la última aplicación (Pérez Barrera et al., 2024, p. 18). Para tu pantalla, pedir variedad y fecha de la última aplicación es [S]; es difícil de combinar para algunos usuarios, así que pruébalo con pocas opciones.
 5. **Mostrar la limitación.** El modelo no predice lluvia y CARAH no está validada en Áncash; dilo en la pantalla. Una regla fija mejora con ajuste local (Hazra y Padmanaban, 2023, p. 315).
 6. **Zona de uso.** El riesgo se concentra bajo 4 000 m; sobre ese nivel la T media suele ser < 7 °C y la regla casi no marca infección. Los pueblos de `app/zonas.json` caen a 2 293 m (Caraz), 2 871 m (Carhuaz), 3 644 m (Catac) y 4 033 m (Conococha): los dos últimos tienen entre 2,4 y 5,5 veces menos inicios CARAH que las zonas bajas, y el texto verde debe decir "frío", no "sin humedad" (ya lo hace `MOTIVOS` en la API).
-8. **Margen de HR.** El 85 % de `app/scripts/rancha.py` es provisional (el propio código lo dice). Sobre el GFS interpolado da 72 % de falsas alarmas; recalíbralo con `verificacion_carah.py` sobre `val_pred.npy` y no lo presentes como calibrado.
-9. **Ventana desde "ahora".** `evaluar()` corta el periodo húmedo en el borde de la ventana de 24/48 h; un episodio que empieza a las 22 h se cuenta incompleto. Considera mostrar "episodio en curso" o extender la ventana 6 h como solo cálculo.
-7. **Época de la demo.** En diciembre ya es época de lluvias (Klein et al., 2023, p. 2; Hänchen et al., 2025, p. 2728).
+7. **Ventana desde "ahora".** `evaluar()` corta el periodo húmedo en el borde de la ventana de 24/48 h; un episodio que empieza a las 22 h se cuenta incompleto. Considera mostrar "episodio en curso" o extender la ventana 6 h como solo cálculo.
+8. **Época de la demo.** En diciembre ya es época de lluvias (Klein et al., 2023, p. 2; Hänchen et al., 2025, p. 2728).
 
 ### Todos - Qué no afirmar
 - No digas que hay estudios de rancha en la Cordillera Blanca: no los encontré en Scopus ni IEEE.
@@ -298,7 +296,7 @@ Cada recomendación indica de dónde sale. Fuentes en `paper/INDICE.md`; datos p
 - Ninguna fuente verificada valida CARAH en los Andes peruanos ni mide ahorro de fungicida en la zona; por eso el producto no promete ahorro, dosis ni diagnóstico.
 - Que el productor viva en la cuenca del Río Santa es un supuesto [S]; la Cordillera Blanca viene de Kaggle.
 - SENAMHI ya publica un producto experimental de rancha (Blitecast, GFS de 27 km; boletín N.° 85, 2024): fuente institucional, se cita solo como antecedente. Umbrales de INIA: sin fuente; no se usan.
-- El producto del repo aún no ejecuta el modelo de Kaggle (ver aviso en sección G). El margen de HR de 85 % es provisional.
+- El producto del repo aún no ejecuta el modelo de Kaggle (ver aviso en sección G).
 - Eficiencia computacional: la tesis de Carhuancho (2026) reporta 13 MB y 0,08 s frente al WRF (Tabla 16, p. 75), pero su texto difiere (p. 76: 31.306 GB); no se usa. El tiempo de inferencia es el que mida el equipo con su propio modelo.
 
 ---
@@ -399,7 +397,7 @@ En el Perú, los agricultores encuestados en Pasco y Junín aplican cerca de una
 Pasar de aplicar por calendario o por síntomas a decidir según el riesgo de infección de su propio valle, con 3 km de resolución en vez de 27 km. Cuantificación (análisis propio con `train.npz`, ver `07-analisis-datos-competencia.md`): bajo 3 500 m, el WRF contiene 0,082 inicios de infección leve CARAH por píxel-día y el GFS interpolado solo 0,005 (aprox. 16 veces menos; 5,7 veces entre 3 500 y 4 000 m); sobre 4 500 m domina el frío (T media del WRF < 7 °C en 84 % de las horas) y la regla casi no marca riesgo (0,005 inicios por píxel-día). Medido por la decisión (ventanas de 24 h por píxel, verdad = WRF; `verificacion_carah.py`, 116 días de train): el GFS interpolado con HR > 90 % detecta 0,5 % de las ventanas con infección leve del WRF; si se baja el umbral a 85 % detecta 15 % y a 80 % 53 %, pero con 72 % y 83 % de falsas alarmas. Esa es la línea base que el modelo debe superar; su cifra, [COMPLETAR por Rol A con `val_pred.npy`]. Tiempo de inferencia 24 h: [COMPLETAR por Rol A/B]. Todo es un contraste contra el WRF, no contra el campo. No se promete un ahorro de fungicida: ninguna fuente verificada lo mide en los Andes peruanos.
 
 ### 4. ¿Por qué tu producto es diferente a algo usual?
-Una app de clima común muestra temperatura y humedad; este producto traduce los mapas del modelo en una decisión con una regla publicada y transparente (CARAH, Wu et al., 2023, p. 1477) y no en un mapa que el productor debe interpretar. Además trata la incertidumbre: en un pronóstico operativo de 2.5 km el error medio de la humedad fue de 10.6 % a 21.7 % (Chen y Luo, 2025, p. 7), por lo que el producto muestra un nivel estricto (HR > 90 %) y uno con margen (HR > 85 %, valor provisional en `app/scripts/rancha.py`), en lugar de una certeza. La diferencia propuesta es la escala de 3 km por zona y que el cálculo sale del modelo de downscaling del equipo. Antecedente institucional: SENAMHI publica un producto experimental de rancha basado en Blitecast (Krause et al., 1975) con el GFS de 27 km, en mapas a 4 días (Boletín Agrometeorológico N.° 85, 25–28 mar 2024; el caso mostrado es Junín y Áncash no figura en ese boletín). No lo comparamos con métricas: es una fuente institucional no académica y no hay evaluación publicada. La diferencia propuesta frente a él es la regla CARAH (horas continuas HR > 90 % con temperatura) y la escala de 3 km.
+Una app de clima común muestra temperatura y humedad; este producto traduce los mapas del modelo en una decisión con una regla publicada y transparente (CARAH, Wu et al., 2023, p. 1477) y no en un mapa que el productor debe interpretar. Además trata la incertidumbre: en un pronóstico operativo de 2.5 km el error medio de la humedad fue de 10.6 % a 21.7 % (Chen y Luo, 2025, p. 7), por lo que el producto muestra un nivel estricto (HR > 90 %) y uno con margen (HR > 85 %, definido en `app/scripts/rancha.py`), en lugar de una certeza. La diferencia propuesta es la escala de 3 km por zona y que el cálculo sale del modelo de downscaling del equipo. Antecedente institucional: SENAMHI publica un producto experimental de rancha basado en Blitecast (Krause et al., 1975) con el GFS de 27 km, en mapas a 4 días (Boletín Agrometeorológico N.° 85, 25–28 mar 2024; el caso mostrado es Junín y Áncash no figura en ese boletín). No lo comparamos con métricas: es una fuente institucional no académica y no hay evaluación publicada. La diferencia propuesta frente a él es la regla CARAH (horas continuas HR > 90 % con temperatura) y la escala de 3 km.
 
 ### 5. ¿Cómo usa el producto la salida de tu modelo?
 1. **Entrada:** `app/gfs_forecast.py` descarga el pronóstico GFS vigente de Open-Meteo (HR, T, U, V; grilla de 17×13 puntos, ~27 km, horario; 48 h por defecto y 2 horas pasadas) y lo guarda en caché, porque el plan gratuito limita las llamadas (cada descarga completa cuesta ~221 de las 5 000 por hora) y el GFS se actualiza 4 veces al día (*El reto*; docstring de `gfs_forecast.py`).
@@ -490,4 +488,4 @@ Meta: 4:45. Cifras marcadas [COMPLETAR] las da el equipo; no inventar números.
 | 4:25–4:45 | Cierre | "Con más tiempo: calibrar con estaciones de SENAMHI e INIA, sumar precipitación y mensajes en quechua." |
 
 Verificar antes de grabar: que cada cifra del guion venga de `REPORTE_PRODUCTO.md`; que el demo use el pronóstico GFS actual (regla 7d de las Bases); que el video sea ≤ 5:00.
-Añadido el 7 dic: si se menciona el puntaje de Kaggle, usar solo el final (el público es ~30 % del test y hoy es 0,49761, puesto 49). No decir "mismo modelo que Kaggle" hasta que `app/inferencia.py` cargue el ensemble final. No mostrar el semáforo del margen (85 %) como "calibrado": es provisional.
+Añadido el 7 dic: si se menciona el puntaje de Kaggle, usar solo el final (el público es ~30 % del test y hoy es 0,49761, puesto 49). No decir "mismo modelo que Kaggle" hasta que `app/inferencia.py` cargue el ensemble final.

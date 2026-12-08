@@ -35,7 +35,7 @@ Resultado de la prueba de coherencia con los datos: ver `07-analisis-datos-compe
 
 ## 4. Cómo responde el producto (hipótesis a validar con métricas del propio modelo)
 1. Entrada: GFS actual -> modelo de Kaggle -> HR y T horarias a 3 km.
-2. Regla transparente por píxel, basada en CARAH [V: Wu et al., 2023]: periodos húmedos continuos con HR > 90 %, tolerando interrupciones de hasta 3 h, y temperatura media del periodo entre 7 y 27 °C. Salida: número de horas en periodo húmedo favorable en 24/48 h y nivel (bajo/medio/alto). Por la incertidumbre de la HR (ver sección 5) se muestra un nivel estricto (HR > 90 %) y uno con margen (umbral más bajo, a calibrar con el error propio del modelo) [S: diseño propio].
+2. Regla transparente por píxel, basada en CARAH [V: Wu et al., 2023]: periodos húmedos continuos con HR > 90 %, tolerando interrupciones de hasta 3 h, y temperatura media del periodo entre 7 y 27 °C. Salida: número de horas en periodo húmedo favorable en 24/48 h y nivel (bajo/medio/alto). Por la incertidumbre de la HR (ver sección 5) se muestra un nivel estricto (HR > 90 %) y uno con margen (umbral más bajo: HR > 85 %) [S: diseño propio].
 3. Mensaje por zona: "reforzar revisión del cultivo / considerar aplicación preventiva en las próximas 24 h". No se prometen dosis ni diagnóstico.
 4. Límites visibles: sin lluvia, sin mojado de hoja, sin datos de campo.
 

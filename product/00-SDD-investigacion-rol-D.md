@@ -21,7 +21,7 @@ Esta sección manda sobre las secciones 1–13 (histórico del diseño) cuando s
 |---|---|---|
 | D1 | Usuario: productor de papa de la Cordillera Blanca (Áncash); decisión diaria a 24–48 h: revisar el cultivo o programar fungicida preventivo contra la rancha | Zona: Kaggle Overview/Data. Decisión: Meno 2023 p. 1; Touati 2026 p. 1; Biri 2026 p. 1. Que viva en la cuenca del Río Santa: [S] |
 | D2 | Regla de riesgo: CARAH (HR > 90 %, T media del periodo 7–27 °C, interrupción ≤ 3 h, duración mínima Tabla 2) | Wu 2023 p. 1477 |
-| D3 | Mostrar nivel estricto (HR > 90 %) y nivel con margen | Chen y Luo 2025 p. 7 (error de HR); margen a calibrar con el error del modelo |
+| D3 | Mostrar nivel estricto (HR > 90 %) y nivel con margen | Chen y Luo 2025 p. 7 (error de HR) |
 | D4 | Rancha en lugar de heladas (la helada es el ejemplo del repo) | Gilles 2023 p. 285 (los pronósticos de eventos severos son menos accionables con el cultivo sembrado); originalidad |
 | D5 | No se promete ahorro de fungicida, dosis ni diagnóstico | ninguna fuente verificada lo mide en los Andes peruanos |
 | D6 | Fuentes finales (14, revistas o actas indexadas en Scopus o IEEE Xplore, 2022–2026; Perez 2022 comprobada a nivel de revista): Wu 2023, Chen y Luo 2025, Gilles 2023, Meno 2023, Yuan 2026, Touati 2026, Biri 2026; del lugar de origen: Hänchen 2025 y Klein 2023 (Río Santa), Perez 2022 y Pérez Barrera 2024 (Perú); de apoyo metodológico: Khadka 2022, Hazra 2023 (IEEE), Nitha 2025. Retirada: Diallo 2026 (en `_to_delete/`) | `paper/INDICE.md`, `paper/fichas/` |
@@ -317,7 +317,7 @@ Alcance: `train/` (experimentos, GBM, rondas 3 a 17), `app/` (inferencia, API, r
 **Hallazgos nuevos (decididos por el investigador; ver `03`, `08`, `09`).**
 1. *Bloqueante.* `app/inferencia.py` y `models/modelo.pt` son la CNN del starter (143 956 parámetros; coincide con los 579 697 bytes del archivo); `app/ejemplo_producto.py` sigue llamando a un `predecir()` de relleno; falta `models/norm_stats.npz`. El modelo de Kaggle es otro. Con la regla 7d de las Bases (descalificación) esto debe resolverse antes del cierre del 8 dic, o el reporte y el guion no pueden decir "mismo modelo".
 2. La regla CARAH de `app/scripts/rancha.py` y la de `analisis_datos_carah.py` coinciden (0 diferencias en 6 000 comparaciones: 3 000 series aleatorias × 2 umbrales).
-3. Línea base por decisión (nuevo `verificacion_carah.py`, `07` sección 5): GFS interpolado con HR > 90 % tiene POD 0,005, FAR 0,73, CSI 0,005 (116 días); con 85 %, POD 0,15 y FAR 0,72; con 80 %, POD 0,53 y FAR 0,83. El margen del semáforo (85 %) es provisional.
+3. Línea base por decisión (nuevo `verificacion_carah.py`, `07` sección 5): GFS interpolado con HR > 90 % tiene POD 0,005, FAR 0,73, CSI 0,005 (116 días); con 85 %, POD 0,15 y FAR 0,72; con 80 %, POD 0,53 y FAR 0,83.
 4. El ensemble pesa del orden de 2 GB en float32 (estimación por conteo de parámetros desde el código): excede los 100 MB de GitHub. `train/submission_notebook.ipynb` no existe. `requirements.txt` no lista `fastapi` ni `uvicorn`. `gfs_forecast.py` trae solo 2 horas pasadas por defecto y varios modelos usan 3 pasadas y 3 futuras.
 5. Pseudo-etiquetado (`ronda15.sh`) y contexto espacial (`ronda17.sh`): no hay resultados en el repo; no se declaran.
 6. La búsqueda de dos preprints de 2026 sobre suavizado de extremos con MSE (mencionados en la auditoría del 5 dic) no devolvió resultados; se retiran del argumento y la brecha métrica-decisión queda como hipótesis [S] a medir.

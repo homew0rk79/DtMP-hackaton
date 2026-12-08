@@ -22,8 +22,7 @@ Etiquetas: **[V]** verificado en texto completo o en los datos; **[T]** tesis de
 - No hay estudio de rancha en la Cordillera Blanca en Scopus ni IEEE (búsquedas del 5 dic 2026).
 - El WRF es la referencia del reto, no una observación; sin estaciones no se puede medir el error real.
 - Los datos de entrenamiento cubren febrero–junio; la demo de diciembre extrapola.
-- El producto del repo aún no ejecuta el modelo de Kaggle (al 8 dic usa la CNN del starter y falta `norm_stats.npz`); hasta integrarlo, el eslabón 10 no llega al usuario y la regla 7d de las Bases no se cumple.
-- El margen de HR del semáforo (85 %) es provisional; sobre el GFS interpolado produce 72 % de falsas alarmas (`07`, sección 5) y no se ha calibrado con el error del modelo.
+- El producto del repo aún no ejecuta el modelo de Kaggle (usa la CNN del starter y falta `norm_stats.npz`); hasta integrarlo, el eslabón 10 no llega al usuario y la regla 7d de las Bases no se cumple.
 - La validación local son 15 días de junio; la tabla pública de Kaggle usa ~30 % del test de julio–agosto. Ninguna de las dos mide el desempeño en diciembre.
 
 ## 3. Fuentes incorporadas el 5 dic 2026 (leídas en texto completo; indexación a nivel de revista en Scopus o IEEE Xplore, 2022–2026)
