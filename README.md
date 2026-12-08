@@ -50,15 +50,21 @@ Requisitos: Git, Python 3.14 y Node.js LTS.
 
 6. **Pesos del modelo:** `models/` [COMPLETAR: `modelo.pt` de hoy es la CNN del starter (0,58 MB); el ensemble de Kaggle pesa del orden de 2 GB (estimación) y requiere enlace de Drive o Hugging Face; falta `norm_stats.npz`].
 
-7. **Construir e iniciar la app**
-   ```bash
+7. **Construir e iniciar la app en Windows**
+
+   Con el entorno de Python activo, ejecuta estos comandos en PowerShell desde la raíz del repositorio:
+
+   ```powershell
    cd app/frontend
    npm install
    npm run build
    cd ../..
-   uvicorn app.api.main:app
+   python app/ejemplo_producto.py --ensemble runs/full_big36_ctx/members.json --horas 50
+   $env:ACTUALIZAR_AUTOMATICO = "0"
+   python -m uvicorn app.api.main:app
    ```
-   Abre http://127.0.0.1:8000. La primera vez, la API descarga el GFS de Open-Meteo (sin clave), corre el modelo y guarda `app/salidas/prediccion.npz`; espera en la terminal el mensaje `[actualizador] Listo`. Luego renueva el pronóstico sola cada 3 h y, si falla, conserva el anterior.
+
+   Abre http://127.0.0.1:8000. El comando con `--ensemble` genera el pronóstico. Uvicorn arranca la API para que la app pueda leerlo.
 
 **Opcional**
 - Generar el pronóstico a mano: `python app/ejemplo_producto.py --horas 48`.
