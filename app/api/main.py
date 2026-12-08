@@ -395,6 +395,10 @@ def rancha(zona: str = Query(..., description="Nombre exacto de /api/zonas, p. e
     # Semáforo PROVISIONAL: rojo = riesgo con el umbral estricto; amarillo = solo con margen
     color = "rojo" if estricto["riesgo"] else "amarillo" if margen["riesgo"] else "verde"
     ref = estricto if estricto["riesgo"] else margen
+
+    def rango(a):
+        return [round(float(a.min()), 1), round(float(a.max()), 1)]
+    detalle = {f"{h}h": {"hr": rango(hr[:h]), "t": rango(t[:h])} for h in (24, 48)}
     return {
         "zona": z["nombre"],
         "altitud_m": z["altitud_m"],
@@ -405,6 +409,7 @@ def rancha(zona: str = Query(..., description="Nombre exacto de /api/zonas, p. e
         "horas_favorables": {nivel: {h: r["horas_favorables"] for h, r in v.items()} for nivel, v in niveles.items()},
         "horas_analizadas": min(k1 - k0, 48),
         "umbral_hr": {"estricto": UMBRAL_HR, "margen": UMBRAL_HR_MARGEN},
+        "detalle": detalle,
         "limitaciones": "No predice lluvia ni mojado de hoja. La regla CARAH no está validada en Áncash. No es un diagnóstico.",
     }
 
