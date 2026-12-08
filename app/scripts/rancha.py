@@ -6,7 +6,7 @@ Entrada: humedad relativa (%) y temperatura (°C), hora por hora y sin huecos.
 import numpy as np
 
 UMBRAL_HR = 90.0            # periodo húmedo según CARAH
-UMBRAL_HR_MARGEN = 85.0     # PROVISIONAL: calibrar con el error de HR del modelo (Rol A)
+UMBRAL_HR_MARGEN = 85.0     # umbral con margen, por la incertidumbre de la HR
 MAX_INTERRUPCION_H = 3      # una interrupción de hasta 3 h sigue siendo el mismo periodo
 
 # Horas mínimas de periodo húmedo según la T media del periodo (nivel leve, Tabla 2 de Wu et al.)
