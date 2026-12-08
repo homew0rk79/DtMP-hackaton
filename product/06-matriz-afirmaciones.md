@@ -52,7 +52,7 @@ Sin respaldo académico (marcadas en los borradores): producto experimental de r
 | R4 | Puntajes de Kaggle: 0,49430 (12 modelos), 0,49574 (18), 0,49662 (27), 0,49700 (30), 0,49761 (36 con contexto) | comentarios de `ronda12.sh` a `ronda17.sh`; el último coincide con el leaderboard | R2 |
 | R5 | Parámetros: starter 143 956 (0,58 MB, coincide con `models/modelo.pt` = 579 697 bytes); U-Net 4,4 / 7,8 / 17,5 / 31,0 M según ancho | conteo propio desde el código | el de los ensembles es estimación |
 | R6 | El producto del repo carga la CNN del starter y falta `norm_stats.npz`; `ejemplo_producto.py` usa el modelo de relleno | `app/inferencia.py`, `app/ejemplo_producto.py`, `.gitignore` | leído el 7 dic |
-| R7 | Altitud del píxel de cada pueblo: Caraz 2 293, Carhuaz 2 871, Catac 3 644, Conococha 4 033 m | `app/zonas.json` y `static.npz` | cálculo propio |
+| R7 | Altitud del píxel de cada pueblo (12 en `zonas.json`): Caraz 2 293, Yungay 2 952, Carhuaz 2 871, Marcará 2 882, Huari 3 095, Pomabamba 3 116, Huaraz 3 187, Chacas 3 347, Recuay 3 533, Catac 3 644, Chavín de Huántar 3 703 y Conococha 4 033 m | `app/zonas.json` y `static.npz` | cálculo propio |
 | R8 | Línea base de decisión: POD 0,005 / 0,15 / 0,53 con HR > 90 / 85 / 80 % (FAR 0,73 / 0,72 / 0,83) | `verificacion_carah.py` | `07-resultados-verificacion-carah.json`, `07` sección 5 |
 | R9 | `app/scripts/rancha.py` y `verificacion_carah.py` coinciden en 6 000 comparaciones (3 000 series aleatorias × 2 umbrales) | prueba propia | 7 dic |
 | R10 | Doury et al. (2023): U-Net con predictores no espaciales en el cuello de botella; Climate Dynamics 60, 1751–1779 | artículo (springer.com, DOI 10.1007/s00382-022-06343-9) | consultado en línea el 7 dic; sin PDF en `paper/` |

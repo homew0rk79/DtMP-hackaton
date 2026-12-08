@@ -17,17 +17,17 @@ Fecha límite del formulario: martes 8 dic, 23:59. Jorge lo envía en la mañana
 | Criterio (puntos) | Rol | Estado | Brecha |
 |---|---|---|---|
 | Modelo (35) | A | Sólido en lo técnico | Declarar qué entra en la submission final; entregar tiempo de inferencia, tamaño y minutos de entrenamiento |
-| Valor para el usuario (20) | D | Borrador completo | `[COMPLETAR]` POD del modelo (requiere `val_pred.npy` de A); apellidos |
-| Uso del modelo / punta a punta (15) | B | Pipeline y API existen | Mismo bloqueo que 7d; agregar `fastapi` y `uvicorn` a `requirements.txt`; enlace a pesos (~2 GB) |
+| Valor para el usuario (20) | D | Borrador completo | `[COMPLETAR]` POD del modelo (requiere `val_pred.npy` de A); apellidos; margen 85 % sigue provisional |
+| Uso del modelo / punta a punta (15) | B | Pipeline y API existen | Mismo bloqueo que 7d; `requirements.txt` ya incluye `fastapi`/`uvicorn`; falta enlace a pesos (~2 GB) |
 | Originalidad (10) | D + C | Cumple | Mostrar en el video la vista por zona (altitud) y la medición POD/FAR |
-| Reproducibilidad (10) | B | **Incompleta** | Falta `train/submission_notebook.ipynb`; documentar semillas y pasos |
+| Reproducibilidad (10) | B | **Incompleta** | Notebook creado (8 dic) pero en modo `prueba`; ejecutarlo en modo final con salidas guardadas |
 | Video ≤ 5 min (10) | D | Guion listo | Grabar; no decir "mismo modelo" hasta integrar; usar puntaje final de Kaggle |
 
 ## 3. Orden de prioridad para hoy
 
 1. A + B: integrar el ensemble en `app/inferencia.py` (sin esto, descalificación por 7d).
 2. A: entregar `val_pred.npy` y cifras de tiempo/tamaño.
-3. B: notebook, `requirements.txt`, enlace a pesos.
+3. B: notebook en modo final, enlace a pesos, `norm_stats.npz`.
 4. D: correr `product/verificacion_carah.py` con `val_pred.npy`, completar `[COMPLETAR]`, grabar video.
 5. Jorge: verificar nombre de equipo, enlaces públicos y enviar el formulario.
 
