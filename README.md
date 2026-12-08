@@ -1,172 +1,41 @@
-# Hackathon IA PUCP 2026 · Repositorio base
+# Debí Tirar Más Prompts - Alerta de rancha para papa en la Cordillera Blanca
 
-**DSC PUCP × Grupo de Inteligencia Artificial PUCP (IA-PUCP)**
 
-Convierte el pronóstico global del clima (GFS, ~27 km) en mapas de alta resolución (3 km) de humedad, temperatura y viento para la Cordillera Blanca, y llévalo a un producto que le sirva a alguien real.
+## Qué hace y para quién
+Convierte el pronóstico global GFS (~27 km) en mapas de 3 km de humedad relativa y temperatura con nuestro modelo de downscaling, y los usa para decirle al **productor de papa de la Cordillera Blanca (Áncash)** cuántas horas de las próximas 24 y 48 h cumplen la condición de infección de la rancha, según la regla CARAH (periodo húmedo continuo con HR > 90 % y temperatura media de 7 a 27 °C). Con eso decide si revisa el cultivo o programa una aplicación preventiva. Base académica y límites en `REPORTE_PRODUCTO.md`.
 
-> **Lleva tu modelo más allá de la métrica.**
+**No es** un diagnóstico, ni indica dosis, ni predice lluvia o mojado de hoja.
 
-Este repositorio es la **plantilla de tu equipo**: tiene la estructura, el starter del modelo y un ejemplo de producto que ya corre. Las reglas completas están en las **bases** y el detalle de cómo participar, en la **Guía del participante**. Si hay una contradicción, prevalecen las bases.
+## Video pitch
+[COMPLETAR: link, máx. 5 min]
 
-## 0. Crea el repositorio de tu equipo
+## Integrantes
+Equipo `Debí Tirar Más Prompts` (nombre idéntico al de Kaggle y el formulario).
+- Álvaro, Rol A, modelo ([@homew0rk79](https://github.com/homew0rk79))
+- Giovanni, Rol B, puente modelo-producto ([@YoshiproRTX](https://github.com/YoshiproRTX))
+- Santiago, Rol C, producto ([@sy11219](https://github.com/sy11219))
+- Jorge Chamorro, Rol D, usuario y narrativa ([@darkJCdark](https://github.com/darkJCdark))
+[COMPLETAR: apellidos de Álvaro, Giovanni y Santiago, tal como figuran en el formulario]
 
-1. Arriba a la derecha, haz clic en **Use this template → Create a new repository**.
-2. Créalo en la cuenta de un integrante, **público**, con el nombre que quieran.
-3. Agrega a los demás integrantes como colaboradores (*Settings → Collaborators*).
-4. Clónalo y trabaja ahí. La URL de ese repositorio es tu entregable B.
+## Cómo ejecutarlo en local (pocos pasos)
+1. `git clone https://github.com/homew0rk79/DtMP-hackaton` y `cd DtMP-hackaton` [COMPLETAR: confirmar la URL final del repo público; el plan del equipo menciona `DtMP`].
+2. Datos: baja `static.npz` de la pestaña *Data* de la competencia de Kaggle a `data/` (la licencia de la data es CC BY-NC-SA 4.0: no se redistribuye y el uso es no comercial; `data/` está en `.gitignore`).
+3. Entorno: `python -m venv .venv`, activarlo y `pip install -r requirements.txt` [COMPLETAR: versión de Python]. `requirements.txt` ya incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas [COMPLETAR por Rol B: confirmar que `httpx2` e instalación limpia funcionan; no se verificó].
+4. Pesos: `models/` [COMPLETAR: `modelo.pt` de hoy es la CNN del starter (0,58 MB); el ensemble de Kaggle pesa del orden de 2 GB (estimación) y requiere enlace de Drive o Hugging Face; falta `norm_stats.npz`].
+5. Pronóstico y modelo: `python app/ejemplo_producto.py --horas 48` descarga el GFS de Open-Meteo (con caché; no requiere clave en el plan gratis) y escribe `app/salidas/prediccion.npz`.
+6. Interfaz: `cd app/frontend && npm install && npm run build` (Node.js LTS), y desde la raíz `uvicorn app.api.main:app`; abre http://127.0.0.1:8000. Para desarrollo, `npm run dev` en `app/frontend` abre http://localhost:5173.
+El pronóstico se cachea 1–6 h para no pasar los límites de Open-Meteo (5 000 llamadas/h; una descarga completa cuesta ~221).
 
-## Estructura
+## Cómo usa el modelo (resumen)
+GFS actual (Open-Meteo) -> `app/inferencia.py` con los pesos de `models/` -> mapas 70×35 de RH, T, U, V a 3 km (`app/salidas/prediccion.npz`) -> regla CARAH por píxel (`app/scripts/rancha.py`) -> semáforo por pueblo y mapa (`app/api/main.py` y `app/frontend/`). Usa los mismos pesos de la submission final de Kaggle. [COMPLETAR por Rol B tras integrar el ensemble]
 
-```text
-├── README.md               ← esta guía (reemplázala por la de tu producto al final)
-├── REPORTE_PRODUCTO.md     ← reporte que completa tu equipo
-├── requirements.txt
-├── data/                   ← aquí bajas la data de Kaggle (no se sube a GitHub)
-├── train/
-│   └── starter_notebook.ipynb   ← de la data oficial al submission.csv (score ≈ 0.40)
-├── models/                 ← pesos de tu modelo final
-└── app/                    ← tu producto
-    ├── gfs_forecast.py     ← descarga el pronóstico GFS en el formato de tu modelo
-    └── ejemplo_producto.py ← ejemplo de punta a punta: GFS → modelo → alerta de heladas
-```
+## Reproducibilidad
+- `train/submission_notebook.ipynb` reproduce el envío con la data oficial, con semillas fijas y el runner de `train/experimentos.py` fijado en una revisión de Git [COMPLETAR por Rol A/B: ejecutar en modo final, con salidas guardadas, y declarar el tiempo total en GPU T4].
+- Semillas fijas y modo determinista ya están en `train/experimentos.py` (`--seed`, `--seeds`; `CUBLAS_WORKSPACE_CONFIG`). Rutas relativas a la raíz del repo.
+- Tiempo de reproducción: cada corrida guarda `minutes` en `runs/<nombre>/metrics.json`; sumar las de las 36 corridas del ensemble final y declarar si cabe en una GPU T4 de Kaggle o Colab (requisito del reto) [COMPLETAR por Rol A].
 
-## 1. Baja la data (desde Kaggle)
+## Limitaciones
+Ver `REPORTE_PRODUCTO.md`, pregunta 6.
 
-La data **no está en este repositorio** (pesa más de lo que GitHub acepta). Bájala desde la pestaña *Data* de la competencia o con la API de Kaggle, desde la raíz del repositorio:
-
-```bash
-pip install kaggle
-kaggle competitions download -c hackathon-ia-pucp-2026
-unzip hackathon-ia-pucp-2026.zip -d data/
-```
-
-| Archivo | Contenido |
-|---|---|
-| `train.npz` | `X` (2935, 17, 13, 4) GFS · `Y` (2935, 70, 35, 4) WRF · `times` — 18 feb a 30 jun 2024 |
-| `test.npz` | `X` (792, 17, 13, 4) · `times` — 2 jul a 4 ago 2024 (sin `Y`: eso es lo que predices) |
-| `static.npz` | `dem` (70, 35) en metros y las coordenadas de ambas grillas |
-| `sample_submission.csv` | Formato de envío, lleno con la climatología (score 0) |
-
-**Convenciones**
-
-- Variables, en este orden: `RH` (%), `T` (K), `U` (m/s), `V` (m/s).
-- GFS 17×13: **fila 0 = norte**. WRF y DEM 70×35: **fila 0 = sur**. Columna 0 = oeste en ambas.
-- `times` en formato `YYYYMMDDHH` y en **UTC** (hora de Perú = UTC − 5).
-- Valida con un corte temporal (por ejemplo, las últimas 2 semanas de junio). **Nunca** con un split aleatorio.
-
-## 2. Entrena tu modelo (`train/`)
-
-```bash
-python -m venv .venv && source .venv/bin/activate   # en Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-jupyter notebook train/starter_notebook.ipynb
-```
-
-El starter carga la data de `data/`, valida con la métrica oficial, entrena una CNN chica con el relieve y genera `submission.csv`. La última celda exporta `modelo.pt` y `norm_stats.npz` juntos en `models/`. También corre en Kaggle (pestaña *Code* de la competencia, con *GPU T4*) o en Google Colab.
-
-Úsalo como punto de partida: tu versión final debe quedar en `train/` como un **notebook reproducible** que, corrido de principio a fin solo con la data oficial, entrene tu modelo y genere el `submission.csv` de tu submission final.
-
-## 3. Construye tu producto (`app/`)
-
-Tu producto usa **el mismo modelo** con el que compites en Kaggle, alimentado con el pronóstico GFS de Open-Meteo. Alrededor puedes agregar lo que quieras: LLMs, traducción, alertas, otras fuentes de datos.
-
-```python
-from gfs_forecast import get_gfs_forecast, make_windows
-
-X, times = get_gfs_forecast(forecast_hours=48, cache_path="gfs_cache.npz")
-# X: (horas, 17, 13, 4) = RH (%), T (K), U, V (m/s) · times en UTC
-Xw, tw = make_windows(X, times)   # (horas, 3, 17, 13, 4) = [t-2, t-1, t]
-# normaliza igual que en tu entrenamiento y pásalo a tu modelo
-
-# Fechas pasadas (opcional, solo para el producto):
-Xp, tp = get_gfs_forecast(start_date="2026-07-01", end_date="2026-07-07")
-```
-
-Prueba la CNN del starter con `data/static.npz`, `models/modelo.pt` y `models/norm_stats.npz` de la misma corrida del modelo:
-
-```bash
-python app/ejemplo_producto.py --horas 48
-```
-
-Genera `app/salidas/alerta_heladas.png` y `app/salidas/prediccion.npz`. El segundo archivo contiene los mapas WRF `Y` y sus fechas `times` en UTC para la API del producto. Conserva este formato al integrar el modelo del envío final.
-
-**Usa caché.** Cada descarga de la grilla completa cuenta como ~221 llamadas al plan gratis de Open-Meteo (5,000 por hora). Guarda el resultado y refréscalo cada 1 a 6 horas; no descargues en cada consulta del usuario.
-
-**Regla de datos:** `gfs_forecast.py` es solo para el producto. Para entrenar y para la submission de Kaggle solo se puede usar la data oficial de la competencia.
-
-### Prueba del producto en un clon limpio
-
-Usa la rama compartida que contiene el pipeline de inferencia, `app/api/main.py` y `app/frontend/package-lock.json`. Sustituye `RAMA_INTEGRADA` por su nombre. Necesitas Git, Python y Node.js. La prueba del baseline usa Python 3.13 y Node.js 22.
-
-```bash
-git clone --branch RAMA_INTEGRADA https://github.com/homew0rk79/DtMP-hackaton.git
-cd DtMP-hackaton
-python -m venv .venv
-```
-
-Activa `.venv` con `.\.venv\Scripts\Activate.ps1` en PowerShell o `source .venv/bin/activate` en Bash. Instala las dependencias del proyecto y de la API:
-
-```bash
-python -m pip install -r requirements.txt fastapi uvicorn
-```
-
-Coloca `static.npz` de la pestaña **Data** de Kaggle en `data/static.npz`. Copia en `models/` el par `modelo.pt` y `norm_stats.npz` de una misma corrida del starter. Si necesitas generar el par, descarga los cuatro archivos oficiales, ponlos en `data/` y ejecuta todas las celdas de `train/starter_notebook.ipynb`. El archivo `norm_stats.npz` se genera localmente o se recibe junto con los pesos.
-
-Desde la raíz, genera el pronóstico, compila el frontend y arranca la API:
-
-```bash
-python app/ejemplo_producto.py --horas 48
-npm --prefix app/frontend ci
-npm --prefix app/frontend run build
-python -m uvicorn app.api.main:app
-```
-
-En Windows puedes usar `npm.cmd` si PowerShell bloquea `npm.ps1`. Abre `http://127.0.0.1:8000/` y elige Carhuaz en **Mi alerta**. En **Mapa**, alterna entre 24 y 48 horas. En `http://127.0.0.1:8000/#tecnico`, revisa que se muestren la temperatura en °C y la humedad en %. `/api/estado` debe devolver `hay_prediccion: true`.
-
-Si `/api/rancha/mapa` informa menos de 48 horas continuas o devuelve un error de cobertura, prueba `python app/ejemplo_producto.py --horas 50`. El horizonte distinto evita reutilizar la caché de 48 horas. Vuelve a comprobar `horas_analizadas` antes de revisar la ventana de 48 horas.
-
-Quien haga la prueba independiente registra el commit probado, el sistema operativo y los pasos que fallaron. Repite la prueba con el modelo final una vez incorporado.
-
-## 4. Lo que debe tener tu repositorio al entregar
-
-- [ ] `README.md` reescrito para tu producto: qué hace y para quién, cómo instalarlo y ejecutarlo en pocos pasos, el link al video pitch y los integrantes del equipo.
-- [ ] **Un notebook reproducible de entrenamiento** en `train/` que, corrido de principio a fin solo con la data oficial, entrene tu modelo y genere el `submission.csv` de tu submission final. Fija las semillas, usa rutas relativas y déjalo con las salidas guardadas. Debe poder correr en Kaggle o Colab. Con nombre `submission_notebook.ipynb`
-- [ ] **Los pesos del modelo** en `models/`. Guarda solo los pesos, no el estado del optimizador. Si aun así pasan de 100 MB (el límite de GitHub), súbelos a Google Drive o Hugging Face, con acceso para cualquiera con el link, y pon el link en el README.
-- [ ] El código del producto en `app/`, que carga **esos mismos pesos**.
-- [ ] `requirements.txt` con las versiones de las librerías que usaste.
-- [ ] Ninguna clave de API en el código: usa variables de entorno.
-- [ ] `REPORTE_PRODUCTO.md` completo (ver abajo).
-
-### El reporte del producto
-
-Completa `REPORTE_PRODUCTO.md` respondiendo sus 6 preguntas, de forma breve:
-
-1. ¿Qué modelo o arquitectura usaron?
-2. ¿Para quién es y qué problema le resuelve?
-3. ¿Cuál es la propuesta de valor del producto?
-4. ¿Por qué tu producto es diferente a algo usual?
-5. ¿Cómo usa el producto la salida de tu modelo?
-6. Limitaciones y próximos pasos.
-
-El jurado lo lee durante la preselección: es la forma más rápida de que entienda tu solución antes de ver el video.
-
-## Fechas clave (hora de Lima)
-
-| Hito | Fecha |
-|---|---|
-| Cierre de inscripciones | lun 7 dic, 23:59 |
-| **Cierre de Kaggle y entregables** | **mar 8 dic, 23:59** |
-| Anuncio de finalistas | jue 10 dic |
-| Final presencial | sáb 12 dic, 2:00–5:00 p. m., auditorio de FACI (PUCP) |
-
-## Referencia
-
-Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E., & Castromonte, M. (2025). *Generating high-resolution climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model.* Artificial Intelligence in Geosciences, 6, 100143. https://doi.org/10.1016/j.aiig.2025.100143
-
-La data de esta competencia fue reprocesada para el reto: no compares tus resultados con las métricas del paper.
-
-## Contacto
-
-DSC PUCP · dsc.pucp@gmail.com · Daniel Malca, organizador · daniel.malca@pucp.edu.pe
-
-Dudas sobre la data o las reglas: en el grupo de participantes.
+## Referencias
+Lista completa en `REPORTE_PRODUCTO.md`.

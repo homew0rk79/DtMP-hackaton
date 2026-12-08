@@ -14,7 +14,7 @@ Dueño: Jorge Chamorro - Generado a partir de los archivos de `product/` (regene
 | Rol | Lea primero | Para qué |
 |---|---|---|
 | A - Modelo | Sección D3 (recomendaciones para Rol A), sección F (incluye la 5, POD/FAR/CSI) | Línea base que hay que superar (GFS interpolado: POD 0,005 con HR > 90 %; aprox. 16 veces menos inicios de infección que el WRF bajo 3 500 m), correr `verificacion_carah.py` sobre `val_pred.npy`, límites del entrenamiento |
-| B - Puente de datos | Sección D3 (Rol B), sección G (aviso inicial) | **Bloqueante:** el producto carga la CNN del starter y no el ensemble de Kaggle; falta `norm_stats.npz`, notebook de envío y dependencias de la API |
+| B - Puente de datos | Sección D3 (Rol B), sección G (aviso inicial) | **Bloqueante:** el producto carga la CNN del starter y no el ensemble de Kaggle; falta `norm_stats.npz`; el notebook de envío existe pero está en modo `prueba`; las dependencias de la API ya están en `requirements.txt` (8 dic, commit 89635de) |
 | C - Producto | Sección C, sección D3 (Rol C) | Usuario, decisión, restricciones de diseño con fuente, margen de HR provisional, pueblos de 3 600 a 4 000 m con alertas casi siempre verdes |
 | Todos | Sección E y "Qué no afirmar" en sección D3 | Límites declarados y afirmaciones prohibidas |
 
@@ -37,7 +37,7 @@ Fuente: `docs-general/plan-equipo-y-roles.md` (rol D) y `REPORTE_PRODUCTO.md`.
 | Grabar y editar el video (lun 7 dic) | Pendiente (Jorge) | Sección I |
 | Enviar el formulario (mar 8 dic) | Pendiente (Jorge) | Aún no hay archivo |
 
-Pendientes que no son del Rol D (cada uno con su dueño): Rol A, tiempo de inferencia, POD del modelo y submission final; Rol B, integrar el ensemble en `app/inferencia.py`, `norm_stats.npz`, `submission_notebook.ipynb` y `requirements.txt`; Rol C, margen de HR y herramientas alrededor; equipo, apellidos y link del video. Detalle en el SDD secciones 0.7 y 27.
+Pendientes que no son del Rol D (cada uno con su dueño): Rol A, tiempo de inferencia, POD del modelo y submission final; Rol B, integrar el ensemble en `app/inferencia.py`, `norm_stats.npz` y el modo final de `submission_notebook.ipynb`; Rol C, margen de HR y herramientas alrededor; equipo, apellidos y link del video. Detalle en el SDD secciones 0.7 y 27.
 
 ## Índice
 Qué debe leer cada compañero - B. Resumen en una página - C. Usuario, decisión y árbol de problemas - D. Fuentes y matriz de afirmaciones - D2. Coherencia metodológica - D3. Recomendaciones para los demás roles - E. Límites y lo que no se pudo hacer - F. Coherencia con los datos de la competencia - G. Reporte del producto (borrador) - H. README (borrador) - I. Guion del video (borrador)
