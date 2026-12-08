@@ -124,7 +124,7 @@ Y, times = generar_prediccion(X, times)
 tmin, hora_min, helada = alerta_heladas(Y, times)
 ```
 
-- [ ] **Santiago** confirma que el script es el punto de conexión, que la API puede seguir leyendo `Y` y `times` y que la regla de fechas queda en el pipeline GFS.
+- [X] **Santiago** confirma que el script es el punto de conexión, que la API puede seguir leyendo `Y` y `times` y que la regla de fechas queda en el pipeline GFS.
 
 ### 3. Verificar el flujo con el baseline · Giovanni y Santiago
 

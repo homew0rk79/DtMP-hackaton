@@ -27,7 +27,8 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
-from gfs_forecast import LATS as GFS_LATS, LONS as GFS_LONS, get_gfs_forecast, make_windows
+from gfs_forecast import LATS as GFS_LATS, LONS as GFS_LONS, get_gfs_forecast, make_windows, preparar_ventanas
+from inferencia import predict
 
 VARS = ["RH", "T", "U", "V"]
 APP = Path(__file__).resolve().parent          # carpeta app/
@@ -59,6 +60,19 @@ def predecir(Xw, static):
     Y[..., 1] -= 0.0065 * (dem - dem_suave)               # T baja ~6.5 °C por km extra de altura
     return Y
 
+def generar_prediccion(X, times):
+    if len(times) == 0:
+        raise ValueError("GFS no devolvió horas completas para generar el pronóstico.")
+
+    Xw, times = preparar_ventanas(X, times)
+    Y = predict(Xw, times)
+    if Y.shape != (len(times), 70, 35, 4) or not np.isfinite(Y).all():
+        raise ValueError("El modelo debe devolver un mapa WRF válido por fecha.")
+
+    salidas = APP / "salidas"
+    salidas.mkdir(exist_ok=True)
+    np.savez_compressed(salidas / "prediccion.npz", Y=Y, times=times)
+    return Y, times
 
 # ---------------------------------------------------------------------------
 # 2. LO QUE EL PRODUCTO HACE CON LA SALIDA DEL MODELO
@@ -138,14 +152,13 @@ def main():
     if a.desde:
         X, times = get_gfs_forecast(start_date=a.desde, end_date=a.hasta or a.desde)
     else:
-        X, times = get_gfs_forecast(forecast_hours=a.horas, cache_path=str(APP / "gfs_cache.npz"))
-    Xw, times = make_windows(X, times)
-    Y = predecir(Xw, static)
-    assert Y.shape[1:] == (70, 35, 4), f"predecir() debe devolver (N, 70, 35, 4), devolvió {Y.shape}"
+        X, times = get_gfs_forecast(
+            forecast_hours=a.horas,
+            cache_path=str(APP / "gfs_cache.npz"),
+        )
 
+    Y, times = generar_prediccion(X, times)
     tmin, hora_min, helada = alerta_heladas(Y, times)
-    os.makedirs(APP / "salidas", exist_ok=True)
-    np.savez_compressed(APP / "salidas" / "prediccion.npz", Y=Y, times=times)
     ruta = str(APP / "salidas" / "alerta_heladas.png")
     periodo = f"{a_hora_lima(times[0])} a {a_hora_lima(times[-1])} (hora de Lima)"
     guardar_mapa(tmin, helada, static, f"Alerta de heladas · {periodo}", ruta)

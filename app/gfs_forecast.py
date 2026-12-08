@@ -28,7 +28,7 @@ No la uses para bajar más data de entrenamiento ni para la submission de Kaggle
 import json
 import os
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 import numpy as np
 import requests
@@ -122,6 +122,13 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
         np.savez_compressed(cache_path, X=X, times=t)
     return X, t
 
+def preparar_ventanas(X, times):
+    horas = [datetime.strptime(str(t), "%Y%m%d%H") for t in times]
+    filas = {hora: i for i, hora in enumerate(horas)}
+    indices = np.empty((len(horas), 3), dtype=np.intp)
+    for i, hora in enumerate(horas):
+        indices[i] = [filas.get(hora - timedelta(hours=h), i) for h in (2, 1, 0)]
+    return X[indices], times
 
 def make_windows(X, times, k=3):
     """
