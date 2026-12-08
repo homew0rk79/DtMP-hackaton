@@ -8,6 +8,9 @@ data/*
 gfs_cache.npz
 salidas/
 
+# Corridas de experimentos (pesos, predicciones, submissions)
+runs/
+
 # Python
 __pycache__/
 *.pyc
@@ -18,3 +21,7 @@ venv/
 # Claves y entorno
 .env
 kaggle.json
+
+# Front
+app/frontend/node_modules/
+app/frontend/dist/
