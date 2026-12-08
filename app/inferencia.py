@@ -10,6 +10,11 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+if __package__:
+    from .gfs_forecast import make_windows
+else:
+    from gfs_forecast import make_windows
+
 
 _ROOT = Path(__file__).resolve().parent.parent
 _WEIGHTS_PATH = _ROOT / "models" / "modelo.pt"
@@ -57,8 +62,8 @@ class _StarterNet(nn.Module):
         return self.dec(torch.cat([features, dem, static], dim=1)).permute(0, 2, 3, 1)
 
 
-def _load_model(device):
-    with np.load(_STATIC_PATH) as static:
+def _load_model(device, static_path):
+    with np.load(static_path) as static:
         gfs_lats, gfs_lons = static["gfs_lats"], static["gfs_lons"]
         lat, lon = np.meshgrid(static["wrf_lats"], static["wrf_lons"], indexing="ij")
         gy = (lat - gfs_lats[0]) / (gfs_lats[-1] - gfs_lats[0]) * 2 - 1
@@ -74,7 +79,7 @@ def _load_model(device):
 
 
 @cache
-def _load_inference():
+def _load_inference(static_path):
     expected_shapes = {
         "mu_x": (4,),
         "sd_x": (4,),
@@ -100,13 +105,13 @@ def _load_inference():
         raise ValueError("sd_x debe tener valores positivos.")
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = _load_model(device)
+    model = _load_model(device, static_path)
     climatology = torch.as_tensor(stats["clim_all"], device=device)
     anomaly_scale = torch.as_tensor(stats["anom_sd"], device=device)
     return model, device, stats["mu_x"], stats["sd_x"], climatology, anomaly_scale
 
 
-def predict(Xw, times):
+def predict(Xw, times, *, static_path=_STATIC_PATH):
     """Convierte ventanas GFS y fechas UTC (YYYYMMDDHH) a mapas WRF float32.
 
     Recibe (N, 3, 17, 13, 4) con fila 0 al norte y devuelve (N, 70, 35, 4)
@@ -129,7 +134,9 @@ def predict(Xw, times):
 
     # Evita inicializaciones simultáneas en la primera llamada de la app.
     with _LOAD_LOCK:
-        model, device, mean, std, climatology, anomaly_scale = _load_inference()
+        model, device, mean, std, climatology, anomaly_scale = _load_inference(
+            Path(static_path).resolve()
+        )
 
     output = np.empty((len(Xw), *_OUTPUT_SHAPE), dtype=np.float32)
     with torch.inference_mode():
@@ -140,3 +147,15 @@ def predict(Xw, times):
             anomaly = model(x, h.float())
             output[batch] = (climatology[h] + anomaly * anomaly_scale).cpu().numpy()
     return output
+
+
+def predict_pronostico(X, times, *, static_path=_STATIC_PATH):
+    """Recibe la serie GFS sin ventanas y devuelve un mapa WRF por fecha UTC."""
+    X = np.asarray(X, dtype=np.float32)
+    times = np.asarray(times, dtype=str)
+    if X.ndim != 4 or X.shape[1:] != _INPUT_SHAPE[1:]:
+        raise ValueError(f"X debe tener forma (N, 17, 13, 4), recibió {X.shape}.")
+    if times.shape != (len(X),):
+        raise ValueError("times debe contener una fecha UTC por mapa GFS.")
+    Xw, times = make_windows(X, times, k=_INPUT_SHAPE[0])
+    return predict(Xw, times, static_path=static_path)

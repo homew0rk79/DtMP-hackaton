@@ -28,7 +28,7 @@ No la uses para bajar más data de entrenamiento ni para la submission de Kaggle
 import json
 import os
 import time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
 import requests
@@ -81,13 +81,16 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
     past_hours     : horas pasadas incluidas (2 = suficiente para la ventana t-2, t-1, t).
     start_date, end_date : 'YYYY-MM-DD'. Si se dan, descarga esas fechas PASADAS en vez del
                      pronóstico actual (p. ej. para comparar en tu producto). Solo para el producto.
-    cache_path     : si se da (p. ej. 'gfs_cache.npz'), reusa la descarga si tiene menos de cache_max_age_h horas.
+    cache_path     : reusa una descarga reciente con el mismo horizonte y horas pasadas.
     """
     if cache_path and not start_date and os.path.exists(cache_path):
         age_h = (time.time() - os.path.getmtime(cache_path)) / 3600
         if age_h < cache_max_age_h:
-            d = np.load(cache_path)
-            return d["X"], d["times"]
+            with np.load(cache_path) as cached:
+                if ("forecast_hours" in cached and "past_hours" in cached
+                        and cached["forecast_hours"].item() == forecast_hours
+                        and cached["past_hours"].item() == past_hours):
+                    return cached["X"], cached["times"]
 
     LA, LO = np.meshgrid(LATS, LONS, indexing="ij")
     pts = list(zip(LA.ravel().tolist(), LO.ravel().tolist()))
@@ -119,25 +122,24 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
     X, t = X[ok], t[ok]
 
     if cache_path and not start_date:
-        np.savez_compressed(cache_path, X=X, times=t)
+        np.savez_compressed(
+            cache_path, X=X, times=t, forecast_hours=forecast_hours, past_hours=past_hours
+        )
     return X, t
 
-def preparar_ventanas(X, times):
-    horas = [datetime.strptime(str(t), "%Y%m%d%H") for t in times]
-    filas = {hora: i for i, hora in enumerate(horas)}
-    indices = np.empty((len(horas), 3), dtype=np.intp)
-    for i, hora in enumerate(horas):
-        indices[i] = [filas.get(hora - timedelta(hours=h), i) for h in (2, 1, 0)]
-    return X[indices], times
 
 def make_windows(X, times, k=3):
     """
     Arma ventanas [t-(k-1), ..., t] como en el starter: (H, k, 17, 13, 4).
-    Las primeras horas repiten la más cercana disponible.
+    Si falta una hora anterior, usa el mapa de la hora objetivo, como el starter.
     """
-    idx = np.arange(len(X))
-    win = np.stack([X[np.clip(idx - (k - 1 - j), 0, None)] for j in range(k)], axis=1)
-    return win, times
+    horas = [datetime.strptime(str(t), "%Y%m%d%H") for t in times]
+    filas = {hora: i for i, hora in enumerate(horas)}
+    desfases = [timedelta(hours=h) for h in reversed(range(k))]
+    indices = np.empty((len(horas), k), dtype=np.intp)
+    for i, hora in enumerate(horas):
+        indices[i] = [filas.get(hora - desfase, i) for desfase in desfases]
+    return X[indices], times
 
 
 if __name__ == "__main__":
