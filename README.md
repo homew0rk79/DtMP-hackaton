@@ -12,7 +12,7 @@ Convierte el pronóstico global GFS (~27 km) en mapas de 3 km de humedad relativ
 ## Integrantes
 Equipo `Debí Tirar Más Prompts` (nombre idéntico al de Kaggle y el formulario).
 - Álvaro, Rol A, modelo ([@homew0rk79](https://github.com/homew0rk79))
-- Giovanni, Rol B, puente modelo-producto ([@YoshiproRTX](https://github.com/YoshiproRTX))
+- Giovanni Junior Rojas Turin, Rol B, puente modelo-producto ([@YoshiproRTX](https://github.com/YoshiproRTX))
 - Santiago Yábar Reaño, Rol C, producto ([@sy11219](https://github.com/sy11219))
 - Jorge Chamorro, Rol D, usuario y narrativa ([@darkJCdark](https://github.com/darkJCdark))
 
@@ -48,7 +48,14 @@ Requisitos: Git, Python 3.14 y Node.js LTS.
    ```
    Incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas [COMPLETAR por Rol B: confirmar que `httpx2` e instalación limpia funcionan; no se verificó].
 
-6. **Pesos del modelo:** `models/` [COMPLETAR: `modelo.pt` de hoy es la CNN del starter (0,58 MB); el ensemble de Kaggle pesa del orden de 2 GB (estimación) y requiere enlace de Drive o Hugging Face; falta `norm_stats.npz`].
+6. **Pesos del modelo final.** Inicia sesión en Google Drive con tu cuenta institucional de la PUCP (`@pucp.edu.pe`) para descargar [`full_big36_ctx_pack.tgz` (1,97 GB)](https://drive.google.com/file/d/1Cmz7T4J-8n_9p7-g881dgvRChJP0cmuU/view). Guarda el archivo en Descargas y extráelo desde la raíz del repositorio:
+
+   ```powershell
+   tar -xzf "$env:USERPROFILE\Downloads\full_big36_ctx_pack.tgz"
+   Test-Path runs/full_big36_ctx/members.json
+   ```
+
+   `Test-Path` debe devolver `True`. El paquete contiene el manifiesto y las 36 carpetas de corridas dentro de `runs/`. Cada corrida trae sus pesos (`model.pt`), estadísticas (`stats.npz`) y configuración (`config.json`). Conserva esta estructura y guarda el paquete fuera del repositorio. SHA-256 del paquete: `3ad77d5d3e887afc3a568e9c51c48a07b1433c3f18d3b036579dec047d1e5afa`.
 
 7. **Construir e iniciar la app en Windows**
 
@@ -66,15 +73,15 @@ Requisitos: Git, Python 3.14 y Node.js LTS.
 
    Abre http://127.0.0.1:8000. El comando con `--ensemble` genera el pronóstico. Uvicorn arranca la API para que la app pueda leerlo.
 
+   En `/api/estado`, comprueba que `hay_prediccion` sea `true`. En `/api/meta`, la primera fila corresponde al sur y la primera columna al oeste. En `/api/rancha/mapa`, verifica que `horas_analizadas` sea 48.
+
 **Opcional**
-- Generar el pronóstico a mano: `python app/ejemplo_producto.py --horas 48`.
-- Desactivar la actualización automática: `ACTUALIZAR_AUTOMATICO=0` (PowerShell: `$env:ACTUALIZAR_AUTOMATICO="0"`, antes de `uvicorn`).
 - Desarrollo del frontend con recarga automática: `npm run dev` en `app/frontend` y abre http://localhost:5173 (detalles en `app/frontend/README.md`).
 
-La API renueva el pronóstico cada 3 h (el GFS se actualiza cada 6 h) y reutiliza la descarga del GFS si tiene menos de 1 h, para no pasar los límites de Open-Meteo (5 000 llamadas/h; una descarga completa cuesta ~221).
+Para renovar el pronóstico final, vuelve a ejecutar el comando con `--ensemble`. La API leerá el archivo actualizado. Mantén `ACTUALIZAR_AUTOMATICO=0` al arrancar Uvicorn, porque el actualizador integrado genera pronósticos con el baseline.
 
 ## Cómo usa el modelo (resumen)
-GFS actual (Open-Meteo) -> `app/inferencia.py` con los pesos de `models/` -> mapas 70×35 de RH, T, U, V a 3 km (`app/salidas/prediccion.npz`) -> regla CARAH por píxel (`app/scripts/rancha.py`) -> semáforo por pueblo y mapa (`app/api/main.py` y `app/frontend/`). Usa los mismos pesos de la submission final de Kaggle. [COMPLETAR por Rol B tras integrar el ensemble]
+El pronóstico GFS de Open-Meteo alimenta a `full_big36_ctx`, el ensemble del envío final a Kaggle. [`app/ensemble.py`](app/ensemble.py) usa la configuración y las estadísticas de cada corrida y promedia los 36 mapas en unidades físicas. El pipeline escribe la humedad, la temperatura y las dos componentes del viento en una grilla de 70 × 35 a 3 km en `app/salidas/prediccion.npz`. La API lee esos mapas y aplica la regla CARAH para mostrar el semáforo de rancha por pueblo y por píxel.
 
 ## Reproducibilidad
 - `train/submission_notebook.ipynb` reproduce el envío con la data oficial, con semillas fijas y el runner de `train/experimentos.py` fijado en una revisión de Git [COMPLETAR por Rol A/B: ejecutar en modo final, con salidas guardadas, y declarar el tiempo total en GPU T4].
