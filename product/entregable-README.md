@@ -12,27 +12,82 @@ Convierte el pronóstico global GFS (~27 km) en mapas de 3 km de humedad relativ
 ## Integrantes
 Equipo `Debí Tirar Más Prompts` (nombre idéntico al de Kaggle y el formulario).
 - Álvaro, Rol A, modelo ([@homew0rk79](https://github.com/homew0rk79))
-- Giovanni, Rol B, puente modelo-producto ([@YoshiproRTX](https://github.com/YoshiproRTX))
-- Santiago, Rol C, producto ([@sy11219](https://github.com/sy11219))
+- Giovanni Junior Rojas Turin, Rol B, puente modelo-producto ([@YoshiproRTX](https://github.com/YoshiproRTX))
+- Santiago Yábar Reaño, Rol C, producto ([@sy11219](https://github.com/sy11219))
 - Jorge Chamorro, Rol D, usuario y narrativa ([@darkJCdark](https://github.com/darkJCdark))
-[COMPLETAR: apellidos de Álvaro, Giovanni y Santiago, tal como figuran en el formulario]
 
 ## Cómo ejecutarlo en local (pocos pasos)
-1. `git clone https://github.com/homew0rk79/DtMP-hackaton` y `cd DtMP-hackaton` [COMPLETAR: confirmar la URL final del repo público; el plan del equipo menciona `DtMP`].
-2. Datos: baja `static.npz` de la pestaña *Data* de la competencia de Kaggle a `data/` (la licencia de la data es CC BY-NC-SA 4.0: no se redistribuye y el uso es no comercial; `data/` está en `.gitignore`).
-3. Entorno: `python -m venv .venv`, activarlo y `pip install -r requirements.txt` [COMPLETAR: versión de Python]. `requirements.txt` ya incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas [COMPLETAR por Rol B: confirmar que `httpx2` e instalación limpia funcionan; no se verificó].
-4. Pesos: `models/` [COMPLETAR: `modelo.pt` de hoy es la CNN del starter (0,58 MB); el ensemble de Kaggle pesa del orden de 2 GB (estimación) y requiere enlace de Drive o Hugging Face; falta `norm_stats.npz`].
-5. Pronóstico y modelo: `python app/ejemplo_producto.py --horas 48` descarga el GFS de Open-Meteo (con caché; no requiere clave en el plan gratis) y escribe `app/salidas/prediccion.npz`.
-6. Interfaz: `cd app/frontend && npm install && npm run build` (Node.js LTS), y desde la raíz `uvicorn app.api.main:app`; abre http://127.0.0.1:8000. Para desarrollo, `npm run dev` en `app/frontend` abre http://localhost:5173.
-El pronóstico se cachea 1–6 h para no pasar los límites de Open-Meteo (5 000 llamadas/h; una descarga completa cuesta ~221).
+Requisitos: Git, Python 3.14 y Node.js LTS. Todos los comandos se corren desde la raíz del repo, salvo donde se indica.
+
+## Cómo ejecutarlo en local (pocos pasos)
+Requisitos: Git, Python 3.14 y Node.js LTS.
+
+1. **Clonar el repositorio**
+   ```bash
+   git clone https://github.com/homew0rk79/DtMP-hackaton
+   cd DtMP-hackaton
+   ```
+   Todos los comandos siguientes se corren desde esta carpeta (la raíz del repo), salvo donde se indica.
+
+2. **Datos:** baja `static.npz` de la pestaña *Data* de la competencia de Kaggle y guárdalo en `data/`.
+
+3. **Crear el entorno de Python**
+   ```bash
+   python -m venv .venv
+   ```
+
+4. **Activar el entorno**
+   - Windows: `.venv\Scripts\activate`
+   - Linux/Mac: `source .venv/bin/activate`
+
+   Al activarlo, la línea de la terminal empieza con `(.venv)`. Repite este paso cada vez que abras una terminal nueva.
+
+5. **Instalar las dependencias de Python**
+   ```bash
+   pip install -r requirements.txt
+   ```
+   Incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas [COMPLETAR por Rol B: confirmar que `httpx2` e instalación limpia funcionan; no se verificó].
+
+6. **Pesos del modelo final.** Descarga [`full_big36_ctx_pack.tgz` (1,97 GB) desde Google Drive](https://drive.google.com/file/d/1JmH0AyVC4oX5VShYzj0fkB7qAnFryVZN/view?usp=sharing). Cualquier persona con el enlace puede descargarlo. Guarda el archivo en Descargas y extráelo desde la raíz del repositorio:
+
+   ```powershell
+   tar -xzf "$env:USERPROFILE\Downloads\full_big36_ctx_pack.tgz"
+   Test-Path runs/full_big36_ctx/members.json
+   ```
+
+   `Test-Path` debe devolver `True`. El paquete contiene el manifiesto y las 36 carpetas de corridas dentro de `runs/`. Cada corrida trae sus pesos (`model.pt`), estadísticas (`stats.npz`) y configuración (`config.json`). Conserva esta estructura y guarda el paquete fuera del repositorio. SHA-256 del paquete: `3ad77d5d3e887afc3a568e9c51c48a07b1433c3f18d3b036579dec047d1e5afa`.
+
+7. **Construir e iniciar la app en Windows**
+
+   Con el entorno de Python activo, ejecuta estos comandos en PowerShell desde la raíz del repositorio:
+
+   ```powershell
+   cd app/frontend
+   npm install
+   npm run build
+   cd ../..
+   python app/ejemplo_producto.py --ensemble runs/full_big36_ctx/members.json --horas 50
+   $env:ACTUALIZAR_AUTOMATICO = "0"
+   python -m uvicorn app.api.main:app
+   ```
+
+   Abre http://127.0.0.1:8000. El comando con `--ensemble` genera el pronóstico. Uvicorn arranca la API para que la app pueda leerlo.
+
+   En `/api/estado`, comprueba que `hay_prediccion` sea `true` y `modelo` sea `full_big36_ctx`. En `/api/meta`, la primera fila corresponde al sur y la primera columna al oeste. En `/api/rancha/mapa`, verifica que `horas_analizadas` sea 48.
+
+**Opcional**
+- Desarrollo del frontend con recarga automática: `npm run dev` en `app/frontend` y abre http://localhost:5173 (detalles en `app/frontend/README.md`).
+
+Con `ACTUALIZAR_AUTOMATICO=0`, el pronóstico se mantiene fijo para la demo. Para renovarlo, vuelve a ejecutar el comando con `--ensemble`. Si prefieres que la API lo renueve cada tres horas, ejecuta `$env:ACTUALIZAR_AUTOMATICO = "1"` antes de arrancar Uvicorn. En ambos casos se usa `full_big36_ctx` y `/api/estado` identifica el modelo que generó la salida.
 
 ## Cómo usa el modelo (resumen)
-GFS actual (Open-Meteo) -> `app/inferencia.py` con los pesos de `models/` -> mapas 70×35 de RH, T, U, V a 3 km (`app/salidas/prediccion.npz`) -> regla CARAH por píxel (`app/scripts/rancha.py`) -> semáforo por pueblo y mapa (`app/api/main.py` y `app/frontend/`). Usa los mismos pesos de la submission final de Kaggle. [COMPLETAR por Rol B tras integrar el ensemble]
+El pronóstico GFS de Open-Meteo alimenta a `full_big36_ctx`, el ensemble del envío final a Kaggle. [`app/ensemble.py`](app/ensemble.py) usa la configuración y las estadísticas de cada corrida y promedia los 36 mapas en unidades físicas. El pipeline escribe la humedad, la temperatura y las dos componentes del viento en una grilla de 70 × 35 a 3 km en `app/salidas/prediccion.npz`. La API lee esos mapas y aplica la regla CARAH para mostrar el semáforo de rancha por pueblo y por píxel.
 
 ## Reproducibilidad
-- `train/submission_notebook.ipynb` reproduce el envío con la data oficial, con semillas fijas y el runner de `train/experimentos.py` fijado en una revisión de Git [COMPLETAR por Rol A/B: ejecutar en modo final, con salidas guardadas, y declarar el tiempo total en GPU T4].
+- [`train/submission_notebook.ipynb`](train/submission_notebook.ipynb) entrena el ensemble con la data oficial y una revisión fija de `train/experimentos.py`. El 8 de diciembre, el modo final completó 36 corridas y generó sus pesos, estadísticas y un `submission.csv` de 646 800 filas.
+- La comparación final verificó los `id` e identificó diferencias en las predicciones de las 646 800 filas frente al envío de 0,49761. La coincidencia exacta sigue pendiente. La app utiliza los pesos originales publicados en el paso 6.
 - Semillas fijas y modo determinista ya están en `train/experimentos.py` (`--seed`, `--seeds`; `CUBLAS_WORKSPACE_CONFIG`). Rutas relativas a la raíz del repo.
-- Tiempo de reproducción: cada corrida guarda `minutes` en `runs/<nombre>/metrics.json`; sumar las de las 36 corridas del ensemble final y declarar si cabe en una GPU T4 de Kaggle o Colab (requisito del reto) [COMPLETAR por Rol A].
+- Las 36 corridas sumaron 261 minutos en una NVIDIA GeForce GTX 1660 Ti Max-Q con PyTorch 2.11.0 y CUDA 12.8. Cada corrida guarda su duración en `metrics.json`. El tiempo en una GPU T4 de Kaggle o Colab sigue sin medirse.
 
 ## Limitaciones
 Ver `REPORTE_PRODUCTO.md`, pregunta 6.
