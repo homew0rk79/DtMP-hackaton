@@ -46,7 +46,7 @@ Requisitos: Git, Python 3.14 y Node.js LTS.
    ```bash
    pip install -r requirements.txt
    ```
-   Incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas [COMPLETAR por Rol B: confirmar que `httpx2` e instalación limpia funcionan; no se verificó].
+   Incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas `httpx2` 2.18.1 se resuelve e instala con `pip` (prueba de Jorge en Windows, 8 dic).
 
 6. **Pesos del modelo final.** Descarga [`full_big36_ctx_pack.tgz` (1,97 GB) desde Google Drive](https://drive.google.com/file/d/1JmH0AyVC4oX5VShYzj0fkB7qAnFryVZN/view?usp=sharing). Cualquier persona con el enlace puede descargarlo. Guarda el archivo en Descargas y extráelo desde la raíz del repositorio:
 
