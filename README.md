@@ -17,9 +17,6 @@ Equipo `Debí Tirar Más Prompts` (nombre idéntico al de Kaggle y el formulario
 - Jorge Chamorro, Rol D, usuario y narrativa ([@darkJCdark](https://github.com/darkJCdark))
 
 ## Cómo ejecutarlo en local (pocos pasos)
-Requisitos: Git, Python 3.14 y Node.js LTS. Todos los comandos se corren desde la raíz del repo, salvo donde se indica.
-
-## Cómo ejecutarlo en local (pocos pasos)
 Requisitos: Git, Python 3.14 y Node.js LTS.
 
 1. **Clonar el repositorio**
@@ -48,14 +45,17 @@ Requisitos: Git, Python 3.14 y Node.js LTS.
    ```
    Incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas [COMPLETAR por Rol B: confirmar que `httpx2` e instalación limpia funcionan; no se verificó].
 
-6. **Pesos del modelo final.** Descarga [`full_big36_ctx_pack.tgz` (1,97 GB) desde Google Drive](https://drive.google.com/file/d/1JmH0AyVC4oX5VShYzj0fkB7qAnFryVZN/view?usp=sharing). Cualquier persona con el enlace puede descargarlo. Guarda el archivo en Descargas y extráelo desde la raíz del repositorio:
+6. **Pesos del modelo final.** Los pesos no van en el historial de git por su tamaño; están publicados en el [Release `v1.0-modelo`](https://github.com/homew0rk79/DtMP-hackaton/releases/tag/v1.0-modelo) de este repositorio. Descarga `full_big36_ctx_pack.tgz` (1,97 GB) y extráelo desde la raíz del repositorio:
 
    ```powershell
-   tar -xzf "$env:USERPROFILE\Downloads\full_big36_ctx_pack.tgz"
+   curl.exe -L -o full_big36_ctx_pack.tgz https://github.com/homew0rk79/DtMP-hackaton/releases/download/v1.0-modelo/full_big36_ctx_pack.tgz
+   tar -xzf full_big36_ctx_pack.tgz
    Test-Path runs/full_big36_ctx/members.json
    ```
 
-   `Test-Path` debe devolver `True`. El paquete contiene el manifiesto y las 36 carpetas de corridas dentro de `runs/`. Cada corrida trae sus pesos (`model.pt`), estadísticas (`stats.npz`) y configuración (`config.json`). Conserva esta estructura y guarda el paquete fuera del repositorio. SHA-256 del paquete: `3ad77d5d3e887afc3a568e9c51c48a07b1433c3f18d3b036579dec047d1e5afa`.
+   Respaldo: el mismo archivo está en [Google Drive](https://drive.google.com/file/d/1JmH0AyVC4oX5VShYzj0fkB7qAnFryVZN/view?usp=sharing).
+
+   `Test-Path` debe devolver `True`. El paquete contiene el manifiesto y las 36 carpetas de corridas dentro de `runs/`. Cada corrida trae sus pesos (`model.pt`), estadísticas (`stats.npz`) y configuración (`config.json`). Conserva esta estructura; `runs/` y el `.tgz` están en `.gitignore`, así que no se suben por error. SHA-256 del paquete: `3ad77d5d3e887afc3a568e9c51c48a07b1433c3f18d3b036579dec047d1e5afa`.
 
 7. **Construir e iniciar la app en Windows**
 
