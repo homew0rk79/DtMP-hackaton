@@ -31,9 +31,8 @@ Cada recomendación indica de dónde sale. Fuentes en `paper/INDICE.md`; datos p
 4. **Variables de usuario.** La herramienta evaluada combina resistencia del cultivar, días de lluvia y fecha de la última aplicación (Pérez Barrera et al., 2024, p. 18). Para tu pantalla, pedir variedad y fecha de la última aplicación es [S]; es difícil de combinar para algunos usuarios, así que pruébalo con pocas opciones.
 5. **Mostrar la limitación.** El modelo no predice lluvia y CARAH no está validada en Áncash; dilo en la pantalla. Una regla fija mejora con ajuste local (Hazra y Padmanaban, 2023, p. 315).
 6. **Zona de uso.** El riesgo se concentra bajo 4 000 m; sobre ese nivel la T media suele ser < 7 °C y la regla casi no marca infección. Los pueblos de `app/zonas.json` caen a 2 293 m (Caraz), 2 871 m (Carhuaz), 3 644 m (Catac) y 4 033 m (Conococha): los dos últimos tienen entre 2,4 y 5,5 veces menos inicios CARAH que las zonas bajas, y el texto verde debe decir "frío", no "sin humedad" (ya lo hace `MOTIVOS` en la API).
-8. **Margen de HR.** El 85 % de `app/scripts/rancha.py` es provisional (el propio código lo dice). Sobre el GFS interpolado da 72 % de falsas alarmas; recalíbralo con `verificacion_carah.py` sobre `val_pred.npy` y no lo presentes como calibrado.
-9. **Ventana desde "ahora".** `evaluar()` corta el periodo húmedo en el borde de la ventana de 24/48 h; un episodio que empieza a las 22 h se cuenta incompleto. Considera mostrar "episodio en curso" o extender la ventana 6 h como solo cálculo.
-7. **Época de la demo.** En diciembre ya es época de lluvias (Klein et al., 2023, p. 2; Hänchen et al., 2025, p. 2728).
+7. **Ventana desde "ahora".** `evaluar()` corta el periodo húmedo en el borde de la ventana de 24/48 h; un episodio que empieza a las 22 h se cuenta incompleto. Considera mostrar "episodio en curso" o extender la ventana 6 h como solo cálculo.
+8. **Época de la demo.** En diciembre ya es época de lluvias (Klein et al., 2023, p. 2; Hänchen et al., 2025, p. 2728).
 
 ## Todos - Qué no afirmar
 - No digas que hay estudios de rancha en la Cordillera Blanca: no los encontré en Scopus ni IEEE.
