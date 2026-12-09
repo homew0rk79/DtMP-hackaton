@@ -17,10 +17,7 @@ Equipo `Debí Tirar Más Prompts` (nombre idéntico al de Kaggle y el formulario
 - Jorge Chamorro, Rol D, usuario y narrativa ([@darkJCdark](https://github.com/darkJCdark))
 
 ## Cómo ejecutarlo en local (pocos pasos)
-Requisitos: Git, Python 3.14 y Node.js LTS. Todos los comandos se corren desde la raíz del repo, salvo donde se indica.
-
-## Cómo ejecutarlo en local (pocos pasos)
-Requisitos: Git, Python 3.14 y Node.js LTS.
+Necesitas Git, Python 3.14 y una versión de Node.js compatible con Vite (`^20.19.0` o `>=22.12.0`). En Windows, abre PowerShell antes de empezar. Ejecuta los comandos desde la raíz del repositorio, salvo donde se indica.
 
 1. **Clonar el repositorio**
    ```bash
@@ -36,16 +33,19 @@ Requisitos: Git, Python 3.14 y Node.js LTS.
    python -m venv .venv
    ```
 
-4. **Activar el entorno**
-   - Windows: `.venv\Scripts\activate`
-   - Linux/Mac: `source .venv/bin/activate`
-
-   Al activarlo, la línea de la terminal empieza con `(.venv)`. Repite este paso cada vez que abras una terminal nueva.
+4. **Usar el entorno de Python**
+   - Windows (PowerShell): los comandos siguientes llaman directamente a `.\.venv\Scripts\python.exe`.
+   - Linux/macOS: activa el entorno con `source .venv/bin/activate`.
 
 5. **Instalar las dependencias de Python**
-   ```bash
-   pip install -r requirements.txt
+   En PowerShell:
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
+
+   En Linux/macOS, con el entorno activo, ejecuta `python -m pip install -r requirements.txt`.
+
    FastAPI y Uvicorn sirven la API. `httpx2` permite que `TestClient` haga peticiones a la API durante la prueba del mapa (`python app/scripts/probar_rancha_mapa.py`). Se verificó la instalación de estas dependencias y la ejecución de esa prueba en Windows con Python 3.13.
 
 6. **Pesos del modelo final.** Descarga [`full_big36_ctx_pack.tgz` (1,97 GB) desde Google Drive](https://drive.google.com/file/d/1JmH0AyVC4oX5VShYzj0fkB7qAnFryVZN/view?usp=sharing). Cualquier persona con el enlace puede descargarlo. Guarda el archivo en Descargas y extráelo desde la raíz del repositorio:
@@ -59,16 +59,16 @@ Requisitos: Git, Python 3.14 y Node.js LTS.
 
 7. **Construir e iniciar la app en Windows**
 
-   Con el entorno de Python activo, ejecuta estos comandos en PowerShell desde la raíz del repositorio:
+   Ejecuta estos comandos en PowerShell desde la raíz del repositorio:
 
    ```powershell
    cd app/frontend
-   npm install
-   npm run build
+   npm.cmd install
+   npm.cmd run build
    cd ../..
-   python app/ejemplo_producto.py --ensemble runs/full_big36_ctx/members.json --horas 50
+   .\.venv\Scripts\python.exe app/ejemplo_producto.py --ensemble runs/full_big36_ctx/members.json --horas 50
    $env:ACTUALIZAR_AUTOMATICO = "0"
-   python -m uvicorn app.api.main:app
+   .\.venv\Scripts\python.exe -m uvicorn app.api.main:app
    ```
 
    Abre http://127.0.0.1:8000. El comando con `--ensemble` genera el pronóstico. Uvicorn arranca la API para que la app pueda leerlo.
@@ -76,7 +76,7 @@ Requisitos: Git, Python 3.14 y Node.js LTS.
    En `/api/estado`, comprueba que `hay_prediccion` sea `true` y `modelo` sea `full_big36_ctx`. En `/api/meta`, la primera fila corresponde al sur y la primera columna al oeste. En `/api/rancha/mapa`, verifica que `horas_analizadas` sea 48.
 
 **Opcional**
-- Desarrollo del frontend con recarga automática: `npm run dev` en `app/frontend` y abre http://localhost:5173 (detalles en `app/frontend/README.md`).
+- Para desarrollar el frontend con recarga automática, ejecuta `npm.cmd run dev` en PowerShell (o `npm run dev` en Linux/macOS) desde `app/frontend` y abre http://localhost:5173. Consulta `app/frontend/README.md`.
 
 Con `ACTUALIZAR_AUTOMATICO=0`, el pronóstico se mantiene fijo para la demo. Para renovarlo, vuelve a ejecutar el comando con `--ensemble`. Si prefieres que la API lo renueve cada tres horas, ejecuta `$env:ACTUALIZAR_AUTOMATICO = "1"` antes de arrancar Uvicorn. En ambos casos se usa `full_big36_ctx` y `/api/estado` identifica el modelo que generó la salida.
 
