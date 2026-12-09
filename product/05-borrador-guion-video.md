@@ -2,6 +2,8 @@
 
 **Duración:** unas 660 palabras habladas (contando una variante de "SI VES"). A 150 palabras por minuto son unos 4:25 de lectura; con los clics de la demo (30 a 50 segundos) quedas entre 4:55 y 5:15. **Mide la primera toma.** Si pasas de 5:00, quita las frases marcadas **[OPCIONAL]**.
 
+**Prototipo en pantalla:** la app está visible durante la mayor parte del video: Mapa en el bloque 3, "Mi alerta" y "Mapa" en los bloques 4 a 7. Solo las diapositivas 1 y 2 (apertura y problema, 1 minuto) van sin la app.
+
 **Cámara:** apareces en una esquina. Mira a la cámara en la apertura, en los límites y en el cierre; mira la pantalla durante la demo. Habla en "nosotros": el video es del equipo y tú lo presentas. Cada término técnico va con una frase simple al lado.
 
 **Cómo leer este guion.** Cada bloque tiene:
@@ -44,7 +46,7 @@
 
 ## 3. El modelo (1:00 – 1:45)
 
-**HACER:** Diapositiva 3: dos mapas lado a lado, "Pronóstico global 27 km" y "Nuestro modelo 3 km", y debajo el dato "0,5 %".
+**HACER:** Cambia a la app (navegador) y abre la pestaña **Mapa**, en "48 horas". Déjala en pantalla mientras hablas: es el "mapa de 3 km" del que hablas. No hace falta diapositiva.
 
 **DECIR:**
 "Nuestro modelo, que entrenó Álvaro, es un conjunto de 36 redes neuronales, es decir, 36 programas que aprenden y luego promedian sus respuestas. Toma el pronóstico global y lo convierte en mapas de 3 kilómetros de humedad, temperatura y viento. Lo entrenamos solo con los datos oficiales de la competencia. **[OPCIONAL: Para saber cuánto hay por mejorar, medimos el punto de partida.]** En esos datos, el pronóstico global ve unas 16 veces menos inicios de infección que una simulación detallada de referencia, en las zonas por debajo de 3 500 metros. Y con la regla de 90 por ciento detecta apenas 0,5 por ciento de los días con infección."
@@ -106,7 +108,7 @@
 
 ## 7. Límites (3:40 – 4:15)
 
-**HACER:** Diapositiva 4: "Lo que no hace". Tres viñetas: no es diagnóstico, no predice lluvia, no validado con productores. Mira a la cámara.
+**HACER:** Deja la app en pantalla (por ejemplo en "Mi alerta" con "Ver detalles" abierto) y mira a la cámara al hablar. Opcional: una diapositiva corta "Lo que no hace" solo si te sobra tiempo.
 
 **DECIR:**
 "Antes de terminar, los límites. Esto es una alerta, no un diagnóstico: no indica dosis ni predice lluvia. La humedad es lo más incierto: en pronósticos de otras regiones el error medio llega a 10–22 por ciento, por eso mostramos un margen. Medimos contra una simulación, no contra el campo, y no pudimos validar con productores. Y todavía no medimos cuánto mejora nuestro modelo la detección frente al pronóstico global."
@@ -115,7 +117,7 @@
 
 ## 8. Cómo funciona y reproducibilidad (4:15 – 4:45)
 
-**HACER:** Diapositiva 5: flujo "Pronóstico global (Open-Meteo) → 36 redes → mapas de 3 km → regla CARAH → alerta" y el enlace del repositorio.
+**HACER:** Muestra la página del repositorio en GitHub (README con el flujo y los pasos de instalación), o una diapositiva con el flujo "Pronóstico global (Open-Meteo) → 36 redes → mapas de 3 km → regla CARAH → alerta" y el enlace del repo.
 
 **DECIR:**
 "Giovanni conectó todo. El pronóstico de entrada viene de Open-Meteo, de acceso abierto. La aplicación usa el mismo conjunto de 36 redes de nuestro envío a Kaggle. Calcular 24 horas de pronóstico tarda unos siete minutos en una laptop común, sin tarjeta gráfica, y la aplicación guarda el resultado. El repositorio trae el notebook que entrena el conjunto con los datos oficiales. Lo corrimos completo: 36 entrenamientos en 261 minutos. Su resultado difiere un poco del envío original: en humedad, 0,24 puntos porcentuales en promedio. Todavía no coincide exactamente, y lo decimos abiertamente en el README."
