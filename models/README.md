@@ -1,8 +1,5 @@
 # models/
 
-Aquí van los **pesos de tu modelo final**: los mismos que generaron tu submission de Kaggle y que carga tu producto.
+El paquete contiene los pesos, las estadísticas y las configuraciones de las 36 corridas de `full_big36_ctx`. Cualquier persona con el enlace puede descargarlo. [`full_big36_ctx_pack.tgz` en Google Drive (1,97 GB)](https://drive.google.com/file/d/1JmH0AyVC4oX5VShYzj0fkB7qAnFryVZN/view?usp=sharing)
 
-- Guarda solo los pesos, sin el estado del optimizador. Por ejemplo, en PyTorch: `torch.save(model.state_dict(), "models/modelo.pt")`.
-- Si aun así pasan de **100 MB** (el límite de GitHub), súbelos a Google Drive o Hugging Face, con acceso para cualquiera con el link, y pon el link en el README principal y aquí.
-
-Link a los pesos (solo si no están en esta carpeta): [pegar link]
+Extráelo desde la raíz del repositorio para que el manifiesto quede en `runs/full_big36_ctx/members.json`. El paquete se distribuye fuera de Git por su tamaño. Consulta el [README principal](../README.md#cómo-ejecutarlo-en-local-pocos-pasos) para verificar el archivo y ejecutar el producto.

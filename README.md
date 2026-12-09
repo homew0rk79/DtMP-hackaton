@@ -48,7 +48,7 @@ Requisitos: Git, Python 3.14 y Node.js LTS.
    ```
    Incluye `fastapi`, `uvicorn` y `httpx2` con versiones mínimas [COMPLETAR por Rol B: confirmar que `httpx2` e instalación limpia funcionan; no se verificó].
 
-6. **Pesos del modelo final.** Inicia sesión en Google Drive con tu cuenta institucional de la PUCP (`@pucp.edu.pe`) para descargar [`full_big36_ctx_pack.tgz` (1,97 GB)](https://drive.google.com/file/d/1Cmz7T4J-8n_9p7-g881dgvRChJP0cmuU/view). Guarda el archivo en Descargas y extráelo desde la raíz del repositorio:
+6. **Pesos del modelo final.** Descarga [`full_big36_ctx_pack.tgz` (1,97 GB) desde Google Drive](https://drive.google.com/file/d/1JmH0AyVC4oX5VShYzj0fkB7qAnFryVZN/view?usp=sharing). Cualquier persona con el enlace puede descargarlo. Guarda el archivo en Descargas y extráelo desde la raíz del repositorio:
 
    ```powershell
    tar -xzf "$env:USERPROFILE\Downloads\full_big36_ctx_pack.tgz"
@@ -73,12 +73,12 @@ Requisitos: Git, Python 3.14 y Node.js LTS.
 
    Abre http://127.0.0.1:8000. El comando con `--ensemble` genera el pronóstico. Uvicorn arranca la API para que la app pueda leerlo.
 
-   En `/api/estado`, comprueba que `hay_prediccion` sea `true`. En `/api/meta`, la primera fila corresponde al sur y la primera columna al oeste. En `/api/rancha/mapa`, verifica que `horas_analizadas` sea 48.
+   En `/api/estado`, comprueba que `hay_prediccion` sea `true` y `modelo` sea `full_big36_ctx`. En `/api/meta`, la primera fila corresponde al sur y la primera columna al oeste. En `/api/rancha/mapa`, verifica que `horas_analizadas` sea 48.
 
 **Opcional**
 - Desarrollo del frontend con recarga automática: `npm run dev` en `app/frontend` y abre http://localhost:5173 (detalles en `app/frontend/README.md`).
 
-Para renovar el pronóstico final, vuelve a ejecutar el comando con `--ensemble`. La API leerá el archivo actualizado. Mantén `ACTUALIZAR_AUTOMATICO=0` al arrancar Uvicorn, porque el actualizador integrado genera pronósticos con el baseline.
+Con `ACTUALIZAR_AUTOMATICO=0`, el pronóstico se mantiene fijo para la demo. Para renovarlo, vuelve a ejecutar el comando con `--ensemble`. Si prefieres que la API lo renueve cada tres horas, ejecuta `$env:ACTUALIZAR_AUTOMATICO = "1"` antes de arrancar Uvicorn. En ambos casos se usa `full_big36_ctx` y `/api/estado` identifica el modelo que generó la salida.
 
 ## Cómo usa el modelo (resumen)
 El pronóstico GFS de Open-Meteo alimenta a `full_big36_ctx`, el ensemble del envío final a Kaggle. [`app/ensemble.py`](app/ensemble.py) usa la configuración y las estadísticas de cada corrida y promedia los 36 mapas en unidades físicas. El pipeline escribe la humedad, la temperatura y las dos componentes del viento en una grilla de 70 × 35 a 3 km en `app/salidas/prediccion.npz`. La API lee esos mapas y aplica la regla CARAH para mostrar el semáforo de rancha por pueblo y por píxel.

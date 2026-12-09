@@ -1,9 +1,9 @@
 """
 API del producto · Hackathon IA PUCP 2026
 
-Lee las predicciones ya calculadas (app/salidas/prediccion.npz) y el relieve
-(data/static.npz) y las entrega como JSON. NO descarga el GFS ni corre el modelo:
-eso lo hace el pipeline (por ahora, app/ejemplo_producto.py).
+Lee las predicciones del ensemble (app/salidas/prediccion.npz) y el relieve
+(data/static.npz) y los entrega como JSON. El actualizador en segundo plano
+usa el mismo pipeline del ensemble que app/ejemplo_producto.py.
 
 Si el pipeline vuelve a generar prediccion.npz, la API lo recarga sola en la
 siguiente consulta (compara la fecha de modificación del archivo).
@@ -15,12 +15,12 @@ Uso (desde la raíz del repositorio, con el venv activo):
 """
 import json
 import os
-import sys
 import threading
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zipfile import BadZipFile
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query
@@ -35,6 +35,7 @@ from app.scripts.rancha import UMBRAL_HR, UMBRAL_HR_MARGEN, evaluar
 RAIZ = Path(__file__).resolve().parents[2]            # app/api/main.py -> raíz
 STATIC_PATH = RAIZ / "data" / "static.npz"
 PRED_PATH = RAIZ / "app" / "salidas" / "prediccion.npz"
+ENSEMBLE_PATH = RAIZ / "runs" / "full_big36_ctx" / "members.json"
 FRONT_DIST = RAIZ / "app" / "frontend" / "dist"       # React compilado (npm run build)
 ZONAS_PATH = RAIZ / "app" / "zonas.json"             # comunidades: nombre, lat, lon
 
@@ -67,35 +68,42 @@ def cargar_static(app: FastAPI):
 
 
 def cargar_prediccion(app: FastAPI):
-    """Carga prediccion.npz si existe. Si no, deja Y = None (la API responde 503)."""
-    app.state.Y = None
-    app.state.times = None
-    app.state.pred_mtime = None
-    if not PRED_PATH.exists():
+    """Carga las predicciones publicadas por el ensemble final."""
+    try:
+        archivo = PRED_PATH.open("rb")
+    except FileNotFoundError:
+        app.state.Y, app.state.times, app.state.pred_mtime = None, None, None
         return
-    p = np.load(PRED_PATH)
-    Y = p["Y"].astype(np.float32)
-    if Y.ndim != 4 or Y.shape[1:] != (70, 35, 4):
-        raise RuntimeError(f"prediccion.npz tiene forma {Y.shape}, se esperaba (N, 70, 35, 4)")
+    with archivo, np.load(archivo, allow_pickle=False) as p:
+        mtime = os.fstat(archivo.fileno()).st_mtime
+        if "modelo" not in p or p["modelo"].item() != ENSEMBLE_PATH.parent.name:
+            app.state.Y, app.state.times, app.state.pred_mtime = None, None, mtime
+            return
+        Y = p["Y"].astype(np.float32)
+        times = [str(t) for t in p["times"]]
+    if not times or Y.shape != (len(times), 70, 35, 4):
+        raise RuntimeError(f"prediccion.npz tiene forma {Y.shape}, se esperaba ({len(times)}, 70, 35, 4)")
     app.state.Y = Y
-    app.state.times = [str(t) for t in p["times"]]
-    app.state.pred_mtime = PRED_PATH.stat().st_mtime
+    app.state.times = times
+    app.state.pred_mtime = mtime
+
+
+def recargar_prediccion(app: FastAPI):
+    if PRED_PATH.exists() and PRED_PATH.stat().st_mtime != app.state.pred_mtime:
+        try:
+            cargar_prediccion(app)
+        except Exception as e:
+            print(f"[api] No se pudo recargar prediccion.npz, se usa el anterior: {e!r}", flush=True)
 
 
 def datos(app: FastAPI):
     """Devuelve Y y times, recargando el archivo si el pipeline lo actualizó."""
-    if PRED_PATH.exists() and PRED_PATH.stat().st_mtime != app.state.pred_mtime:
-        anterior = (app.state.Y, app.state.times, app.state.pred_mtime)
-        try:
-            cargar_prediccion(app)
-        except Exception as e:
-            # Archivo a medio escribir (el actualizador lo está guardando) o dañado:
-            # se sigue con el pronóstico anterior y se reintenta en la próxima consulta.
-            app.state.Y, app.state.times, app.state.pred_mtime = anterior
-            print(f"[api] No se pudo recargar prediccion.npz, se usa el anterior: {e!r}", flush=True)
+    recargar_prediccion(app)
     if app.state.Y is None:
-        raise HTTPException(503, "Aún no hay predicciones. Si la actualización automática está activa, "
-                                 "espera unos segundos; si no, corre: python app/ejemplo_producto.py --horas 48")
+        raise HTTPException(
+            503, "Aún no hay predicciones del modelo final. Revisa /api/estado o ejecuta "
+                 "python app/ejemplo_producto.py --ensemble runs/full_big36_ctx/members.json --horas 50.",
+        )
     return app.state.Y, app.state.times
 
 
@@ -137,12 +145,12 @@ def validar_var(var: str) -> str:
 # ---------------------------------------------------------------------------
 # Un hilo en segundo plano revisa cada REVISION_MIN minutos la edad de prediccion.npz y,
 # si tiene INTERVALO_ACTUALIZACION_H horas o más (o no existe), descarga el GFS (con caché)
-# y corre el modelo con los mismos pasos que main() de app/ejemplo_producto.py (no lo modifica).
+# y corre el ensemble con el mismo pipeline que app/ejemplo_producto.py.
 # Mientras tanto la API sigue respondiendo con el último pronóstico.
 # Para desactivarlo: ACTUALIZAR_AUTOMATICO=0
 INTERVALO_ACTUALIZACION_H = 3
 REVISION_MIN = 10                  # cada cuánto se revisa la edad del archivo
-HORAS_PRONOSTICO = 48
+HORAS_PRONOSTICO = 50
 ACTUALIZAR_AUTOMATICO = os.getenv("ACTUALIZAR_AUTOMATICO", "1") != "0"
 
 _lock_actualizacion = threading.Lock()
@@ -150,10 +158,13 @@ _estado_actualizacion = {"actualizando": False, "ultimo_error": None}
 
 
 def edad_prediccion_h():
-    """Horas desde que se generó prediccion.npz, o None si no existe."""
-    if not PRED_PATH.exists():
+    """Edad del pronóstico final, o None si necesita generarse."""
+    try:
+        with PRED_PATH.open("rb") as archivo, np.load(archivo, allow_pickle=False) as p:
+            if "modelo" in p and p["modelo"].item() == ENSEMBLE_PATH.parent.name:
+                return (time.time() - os.fstat(archivo.fileno()).st_mtime) / 3600
+    except (OSError, ValueError, BadZipFile):
         return None
-    return (time.time() - PRED_PATH.stat().st_mtime) / 3600
 
 
 def actualizar_pronostico() -> bool:
@@ -163,26 +174,14 @@ def actualizar_pronostico() -> bool:
         return False
     _estado_actualizacion["actualizando"] = True
     try:
-        # ejemplo_producto.py importa gfs_forecast e inferencia como módulos de la carpeta app/
-        carpeta_app = str(RAIZ / "app")
-        if carpeta_app not in sys.path:
-            sys.path.insert(0, carpeta_app)
-        from gfs_forecast import get_gfs_forecast
-        from inferencia import predict_pronostico
-        from ejemplo_producto import guardar_prediccion
+        from app.ejemplo_producto import guardar_prediccion, pronostico_ensemble
+        from app.ensemble import Ensemble
 
-        print("[actualizador] Actualizando el pronóstico…", flush=True)
-        X, times = get_gfs_forecast(forecast_hours=HORAS_PRONOSTICO,
-                                    cache_path=str(RAIZ / "app" / "gfs_cache.npz"))
-        if len(times) == 0:
-            raise RuntimeError("GFS no devolvió horas completas")
-        # Mismos pasos que main() de app/ejemplo_producto.py
-        Y = predict_pronostico(X, times, static_path=STATIC_PATH)
-        if Y.shape != (len(times), 70, 35, 4) or not np.isfinite(Y).all():
-            raise ValueError("El modelo debe devolver un mapa WRF válido por fecha.")
-        np.clip(Y[..., 0], 0, 100, out=Y[..., 0])
+        ensemble = Ensemble(ENSEMBLE_PATH, STATIC_PATH)
+        print(f"[actualizador] Ejecutando {ensemble.nombre}…", flush=True)
+        Y, times = pronostico_ensemble(ensemble, HORAS_PRONOSTICO)
         PRED_PATH.parent.mkdir(exist_ok=True)
-        guardar_prediccion(PRED_PATH, Y, times)   # escritura atómica
+        guardar_prediccion(PRED_PATH, Y, times, modelo=ensemble.nombre)
         _estado_actualizacion["ultimo_error"] = None
         print(f"[actualizador] Listo: {len(times)} horas, de {times[0]} a {times[-1]} UTC", flush=True)
         return True
@@ -232,13 +231,13 @@ app.add_middleware(
 @app.get("/api/estado")
 def estado():
     """¿Hay predicciones? ¿De cuándo son?"""
-    hay = PRED_PATH.exists()
-    if hay:
-        datos(app)
+    recargar_prediccion(app)
+    hay = app.state.Y is not None
     return {
         "hay_prediccion": hay,
+        "modelo": ENSEMBLE_PATH.parent.name if hay else None,
         "actualizado": (datetime.fromtimestamp(app.state.pred_mtime).strftime("%Y-%m-%d %H:%M")
-                        if app.state.pred_mtime else None),
+                        if hay else None),
         "n_horas": len(app.state.times) if app.state.times else 0,
         "desde_lima": a_hora_lima(app.state.times[0]) if app.state.times else None,
         "hasta_lima": a_hora_lima(app.state.times[-1]) if app.state.times else None,
