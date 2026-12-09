@@ -84,9 +84,10 @@ Con `ACTUALIZAR_AUTOMATICO=0`, el pronóstico se mantiene fijo para la demo. Par
 El pronóstico GFS de Open-Meteo alimenta a `full_big36_ctx`, el ensemble del envío final a Kaggle. [`app/ensemble.py`](app/ensemble.py) usa la configuración y las estadísticas de cada corrida y promedia los 36 mapas en unidades físicas. El pipeline escribe la humedad, la temperatura y las dos componentes del viento en una grilla de 70 × 35 a 3 km en `app/salidas/prediccion.npz`. La API lee esos mapas y aplica la regla CARAH para mostrar el semáforo de rancha por pueblo y por píxel.
 
 ## Reproducibilidad
-- `train/submission_notebook.ipynb` reproduce el envío con la data oficial, con semillas fijas y el runner de `train/experimentos.py` fijado en una revisión de Git [COMPLETAR por Rol A/B: ejecutar en modo final, con salidas guardadas, y declarar el tiempo total en GPU T4].
+- [`train/submission_notebook.ipynb`](train/submission_notebook.ipynb) entrena el ensemble con la data oficial y una revisión fija de `train/experimentos.py`. El 8 de diciembre, el modo final completó 36 corridas y generó sus pesos, estadísticas y un `submission.csv` de 646 800 filas.
+- La comparación final verificó los `id` e identificó diferencias en las predicciones de las 646 800 filas frente al envío de 0,49761. La coincidencia exacta sigue pendiente. La app utiliza los pesos originales publicados en el paso 6.
 - Semillas fijas y modo determinista ya están en `train/experimentos.py` (`--seed`, `--seeds`; `CUBLAS_WORKSPACE_CONFIG`). Rutas relativas a la raíz del repo.
-- Tiempo de reproducción: cada corrida guarda `minutes` en `runs/<nombre>/metrics.json`; sumar las de las 36 corridas del ensemble final y declarar si cabe en una GPU T4 de Kaggle o Colab (requisito del reto) [COMPLETAR por Rol A].
+- Las 36 corridas sumaron 261 minutos en una NVIDIA GeForce GTX 1660 Ti Max-Q con PyTorch 2.11.0 y CUDA 12.8. Cada corrida guarda su duración en `metrics.json`. El tiempo en una GPU T4 de Kaggle o Colab sigue sin medirse.
 
 ## Limitaciones
 Ver `REPORTE_PRODUCTO.md`, pregunta 6.
