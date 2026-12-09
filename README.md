@@ -7,11 +7,11 @@ Convierte el pronóstico global GFS (~27 km) en mapas de 3 km de humedad relativ
 **No es** un diagnóstico, ni indica dosis, ni predice lluvia o mojado de hoja.
 
 ## Video pitch
-[COMPLETAR: link, máx. 5 min]
+[Ver el video pitch (carpeta de Drive)](https://drive.google.com/drive/folders/1ZyUjVe2HICmmV2HryTl9gaeQTS32lVhA?usp=sharing)
 
 ## Integrantes
 Equipo `Debí Tirar Más Prompts` (nombre idéntico al de Kaggle y el formulario).
-- Álvaro, Rol A, modelo ([@homew0rk79](https://github.com/homew0rk79))
+- Álvaro Pesantes Advíncula, Rol A, modelo ([@homew0rk79](https://github.com/homew0rk79))
 - Giovanni Junior Rojas Turin, Rol B, puente modelo-producto ([@YoshiproRTX](https://github.com/YoshiproRTX))
 - Santiago Yábar Reaño, Rol C, producto ([@sy11219](https://github.com/sy11219))
 - Jorge Chamorro, Rol D, usuario y narrativa ([@darkJCdark](https://github.com/darkJCdark))
