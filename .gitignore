@@ -26,3 +26,6 @@ kaggle.json
 app/frontend/node_modules/
 app/frontend/dist/
 /hackathon-ia-pucp-2026.zip
+
+# Paquete de pesos (se descarga del Release)
+*.tgz
