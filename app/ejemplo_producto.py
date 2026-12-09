@@ -59,18 +59,22 @@ def guardar_mapa(tmin, helada, static, titulo, ruta):
     plt.close(fig)
 
 
-def guardar_prediccion(ruta, Y, times):
+def guardar_prediccion(ruta, Y, times, *, modelo):
     """Publica el archivo completo para que la API nunca lea una escritura parcial."""
+    if not len(times) or Y.shape != (len(times), 70, 35, 4) or not np.isfinite(Y).all():
+        raise ValueError("El modelo debe devolver un mapa WRF válido por fecha.")
+    Y = Y.copy()
+    np.clip(Y[..., 0], 0, 100, out=Y[..., 0])
     with NamedTemporaryFile(dir=ruta.parent, suffix=".npz", delete=False) as archivo:
         temporal = Path(archivo.name)
     try:
-        np.savez_compressed(temporal, Y=Y, times=times)
+        np.savez_compressed(temporal, Y=Y, times=times, modelo=modelo)
         temporal.replace(ruta)
     finally:
         temporal.unlink(missing_ok=True)
 
 
-def pronostico_ensemble(ensemble, horas, desde, hasta):
+def pronostico_ensemble(ensemble, horas, desde=None, hasta=None):
     if desde:
         inicio = date.fromisoformat(desde)
         fin = date.fromisoformat(hasta or desde)
@@ -93,7 +97,7 @@ def pronostico_ensemble(ensemble, horas, desde, hasta):
         siguiente = (inicio + timedelta(hours=horas)).strftime("%Y%m%d%H")
     indices = np.flatnonzero((times >= primero) & (times < siguiente))
     if not len(indices):
-        raise SystemExit("GFS no devolvió horas completas dentro del periodo solicitado.")
+        raise RuntimeError("GFS no devolvió horas completas dentro del periodo solicitado.")
     print(f"Ensemble {ensemble.nombre}: {len(ensemble.members)} miembros, {len(indices)} horas.", flush=True)
     return ensemble.predict(X, times, indices=indices), times[indices]
 
@@ -117,7 +121,9 @@ def main():
     if a.ensemble:
         from app.ensemble import Ensemble
 
-        Y, times = pronostico_ensemble(Ensemble(a.ensemble, static_path), a.horas, a.desde, a.hasta)
+        ensemble = Ensemble(a.ensemble, static_path)
+        Y, times = pronostico_ensemble(ensemble, a.horas, a.desde, a.hasta)
+        modelo = ensemble.nombre
     else:
         if a.desde:
             X, times = get_gfs_forecast(start_date=a.desde, end_date=a.hasta or a.desde)
@@ -126,15 +132,12 @@ def main():
         if len(times) == 0:
             raise SystemExit("GFS no devolvió horas completas para generar el pronóstico.")
         Y = predict_pronostico(X, times, static_path=static_path)
-    if Y.shape != (len(times), 70, 35, 4) or not np.isfinite(Y).all():
-        raise ValueError("El modelo debe devolver un mapa WRF válido por fecha.")
-    # Acota la humedad publicada por la app y conserva la salida cruda en inferencia.
-    np.clip(Y[..., 0], 0, 100, out=Y[..., 0])
+        modelo = "baseline"
 
-    tmin, hora_min, helada = alerta_heladas(Y, times)
     salidas = APP / "salidas"
     salidas.mkdir(exist_ok=True)
-    guardar_prediccion(salidas / "prediccion.npz", Y, times)
+    guardar_prediccion(salidas / "prediccion.npz", Y, times, modelo=modelo)
+    tmin, hora_min, helada = alerta_heladas(Y, times)
     ruta = salidas / "alerta_heladas.png"
     periodo = f"{a_hora_lima(times[0])} a {a_hora_lima(times[-1])} (hora de Lima)"
     guardar_mapa(tmin, helada, static, f"Alerta de heladas · {periodo}", ruta)
