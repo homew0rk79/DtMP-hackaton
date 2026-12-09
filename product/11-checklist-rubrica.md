@@ -1,4 +1,6 @@
-# Checklist de cumplimiento de la rúbrica (estado al 7 dic 2026, 17:30 Lima)
+# Checklist de cumplimiento de la rúbrica (actualizado el 8 dic 2026, 23:05 Lima; repo en f003353)
+
+> **Actualización del 8 dic:** el ensemble `full_big36_ctx` ya está integrado en la app y el actualizador (la regla 7d se cumple); los pesos están en Drive con acceso público; el reporte trae el tiempo de inferencia (428,5 s en CPU); el notebook corrió en modo final (36 corridas, 261 min) pero su CSV difiere del envío de 0,49761 en las 646 800 filas (humedad: media 0,244 puntos, máxima 4,223). Siguen abiertos: POD del modelo, tiempo en T4, enlace del video, verificación de `httpx2` y la prueba en máquina limpia. Las filas de abajo con "NO cumple aún" y "Falta `submission_notebook`" son de la versión del 7 dic y están superadas.
 
 Fecha límite del formulario: martes 8 dic, 23:59. Jorge lo envía en la mañana. No se hizo commit ni push.
 
